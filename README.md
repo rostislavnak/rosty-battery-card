@@ -35,9 +35,13 @@ panel_color: "#25252a"
 track_color: "#34343c"
 text_color: "#ffffff"
 muted_color: "#a8a8b0"
+tick_interval: 5
+label_interval: 10
+show_ticks: true
+show_labels: true
 ```
 
-The visual editor also provides color pickers and scale controls. All three gauge zones remain visible at all times: red from 0–30%, yellow from 30–70%, and green from 70–100%. The needle points to the current SOC. You can set the tick interval and number-label interval independently (1–50%), and show or hide ticks and labels separately. Zone boundaries and endpoints (0%, 30%, 70%, 100%) remain labeled.
+The visual editor also provides color pickers and scale controls. All three gauge zones remain visible at all times: red from 0–30%, yellow from 30–70%, and green from 70–100%. The needle points to the current SOC. You can set the tick interval and number-label interval independently (tick interval 1–50%, label interval 5–50%), and show or hide ticks and labels separately. When labels are enabled, zone boundaries and endpoints (0%, 30%, 70%, 100%) are always included.
 
 Add a second card for another battery by changing the name and entity IDs, for example:
 
@@ -71,7 +75,7 @@ power: sensor.battery_314_power
 | `needle_color` | No | Current-SOC pointer color |
 | `tick_color` | No | Gauge tick-mark color |
 | `tick_interval` | No | Tick spacing in percentage points (default 5, range 1–50) |
-| `label_interval` | No | Number-label spacing in percentage points (default 10, range 1–50) |
+| `label_interval` | No | Number-label spacing in percentage points (default 10, range 5–50) |
 | `show_ticks` | No | Show or hide gauge tick marks (default true) |
 | `show_labels` | No | Show or hide gauge numbers (default true) |
 | `show_status` | No | Show a small status label |
