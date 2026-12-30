@@ -85,20 +85,20 @@ class RostyBatteryCard extends HTMLElement {
 
     this.shadowRoot.innerHTML =
       '<style>' +
-      ':host{display:block;color:var(--primary-text-color,#fff)}' +
-      'ha-card{box-sizing:border-box;overflow:hidden;padding:16px 17px 15px;border-radius:20px;background:var(--card-background-color,#171719);color:var(--primary-text-color,#fff)}' +
+      ':host{display:block;color:#fff}' +
+      'ha-card{box-sizing:border-box;overflow:hidden;padding:16px 17px 15px;border-radius:20px;background:#171719;color:#fff}' +
       '.head{display:flex;align-items:center;justify-content:space-between;gap:10px}' +
       '.name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:650;letter-spacing:.09em;text-transform:uppercase}' +
       '.status{flex:none;border:1px solid ' + color + '66;border-radius:30px;padding:4px 8px;color:' + color + ';font-size:10px;letter-spacing:.06em}' +
       '.gauge{display:block;width:100%;max-width:330px;margin:0 auto -3px;overflow:visible}' +
-      '.track{fill:none;stroke:var(--divider-color,#34343c);stroke-width:12;stroke-linecap:round}' +
+      '.track{fill:none;stroke:#34343c;stroke-width:12;stroke-linecap:round}' +
       '.progress{fill:none;stroke:' + color + ';stroke-width:12;stroke-linecap:round;stroke-dasharray:' + filled + ' ' + total + ';transition:stroke-dasharray .45s ease,stroke .25s ease;filter:drop-shadow(0 0 5px ' + color + '55)}' +
-      '.percent{fill:var(--primary-text-color,#fff);font-size:43px;font-weight:600;text-anchor:middle}' +
-      '.caption{fill:var(--secondary-text-color,#a8a8b0);font-size:9px;letter-spacing:2px;text-anchor:middle}' +
+      '.percent{fill:#fff;font-size:43px;font-weight:600;text-anchor:middle}' +
+      '.caption{fill:#a8a8b0;font-size:9px;letter-spacing:2px;text-anchor:middle}' +
       '.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:-1px}' +
-      '.metric,.power{min-width:0;border-radius:12px;background:var(--secondary-background-color,#25252a);text-align:center}' +
-      '.metric{padding:10px 7px 9px}.label{margin-bottom:5px;color:var(--secondary-text-color,#a5a5ae);font-size:9px;letter-spacing:1.05px}' +
-      '.value{overflow:hidden;color:var(--primary-text-color,#fff);font-size:clamp(16px,5vw,23px);font-weight:550;white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}' +
+      '.metric,.power{min-width:0;border-radius:12px;background:#25252a;text-align:center}' +
+      '.metric{padding:10px 7px 9px}.label{margin-bottom:5px;color:#a5a5ae;font-size:9px;letter-spacing:1.05px}' +
+      '.value{overflow:hidden;color:#fff;font-size:clamp(16px,5vw,23px);font-weight:550;white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}' +
       '.power{margin-top:9px;padding:9px}.power .label{margin-bottom:2px}.power .value{font-size:26px}' +
       '@media(prefers-reduced-motion:reduce){.progress{transition:none}}' +
       '</style>' +
