@@ -37,7 +37,7 @@ text_color: "#ffffff"
 muted_color: "#a8a8b0"
 ```
 
-The visual editor also provides color pickers for these settings. All three gauge zones remain visible at all times: low from 0–15%, normal from 15–95%, and full from 95–100%. The needle points to the current SOC. Tick marks appear every 5%, with labels at 0%, 15%, 50%, 95% and 100%.
+The visual editor also provides color pickers for these settings. All three gauge zones remain visible at all times: red from 0–30%, yellow from 30–70%, and green from 70–100%. The needle points to the current SOC. Tick marks appear every 5%, with labels at 0%, 30%, 50%, 70% and 100%.
 
 Add a second card for another battery by changing the name and entity IDs, for example:
 
@@ -60,9 +60,9 @@ power: sensor.battery_314_power
 | `current` | No | Battery current sensor |
 | `power` | No | Power sensor; calculated from voltage × current when omitted |
 | `capacity` | No | Remaining capacity sensor, for example Ah |
-| `low_color` | No | Arc color at or below 15% SOC (hex, e.g. `#f05b70`) |
-| `normal_color` | No | Arc color between 15% and 95% SOC |
-| `full_color` | No | Arc color at or above 95% SOC |
+| `low_color` | No | Red zone color (0–30% SOC) (hex, e.g. `#f05b70`) |
+| `normal_color` | No | Yellow zone color (30–70% SOC) |
+| `full_color` | No | Green zone color (70–100% SOC) |
 | `background_color` | No | Main card background color |
 | `panel_color` | No | Background color of voltage/current/power panels |
 | `track_color` | No | Unfilled gauge arc color |
