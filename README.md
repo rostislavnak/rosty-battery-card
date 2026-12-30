@@ -1,6 +1,6 @@
 # Rosty Battery Card
 
-A compact dark Home Assistant dashboard card with a speedometer-style state-of-charge gauge, three permanently visible color zones, a moving needle, scale ticks, voltage, current, power and optional remaining capacity.
+A compact dark Home Assistant dashboard card with a configurable needle gauge, severity color bands, neon glow, scale ticks, voltage, current, power and optional remaining capacity.
 
 ## Installation
 
@@ -12,19 +12,51 @@ A compact dark Home Assistant dashboard card with a speedometer-style state-of-c
 
 ## Configuration
 
+The card supports the ChartDeck-style needle configuration. The first item in `entities` is used as the SOC sensor; the `soc` option remains supported for backwards compatibility.
+
 ```yaml
 type: custom:rosty-battery-card
-name: Акумулятор 280 Ah
-soc: sensor.battery_280_soc
-voltage: sensor.battery_280_voltage
-current: sensor.battery_280_current
-power: sensor.battery_280_power
-capacity: sensor.battery_280_remaining_capacity
+name: BMS 280 Ah
+style: needle
+entities:
+  - sensor.esp32_c5_bms_280_soc
+min: 0
+max: 100
+severity:
+  - from: 0
+    color: red
+    label: Low
+  - from: 20
+    color: amber
+    label: Medium
+  - from: 50
+    color: green
+    label: High
+show_status: true
 ```
 
-`power` and `capacity` are optional. If `power` is omitted, the card calculates power as voltage × current. `capacity` displays the remaining battery capacity (for example, in Ah). Units are read from each sensor's `unit_of_measurement` attribute; otherwise V, A, W and Ah are used. SOC must be a numeric percentage from 0 to 100.
+Each `severity` entry starts a color band at `from`; that band ends at the next entry's `from`, and the last band ends at `max`. Entries are sorted by `from`, so the order in YAML does not matter. Supported named colors include red, amber, orange, yellow, green, lime, blue, cyan, purple, pink, white, grey and gray; six-digit hex colors are also accepted. The optional `label` is shown in the status badge when `show_status: true`.
 
-To customize the appearance, add any of these optional hex color values:
+You can also use `soc:` instead of `entities:`:
+
+```yaml
+soc: sensor.battery_280_soc
+min: 0
+max: 100
+```
+
+Optional battery metrics can be added to the same card:
+
+```yaml
+voltage: sensor.akumuliatori_zagalna_napruga
+current: sensor.akumuliatori_zagalnii_strum
+power: sensor.akumuliatori_zagalna_potuzhnist
+capacity: sensor.akumuliatori_zalishkova_emnist
+```
+
+`power` and `capacity` are optional. If `power` is omitted, the card calculates power as voltage × current. `capacity` displays remaining battery capacity (for example, in Ah). Units are read from each sensor's `unit_of_measurement` attribute; otherwise V, A, W and Ah are used.
+
+To customize the appearance, add any of these optional values:
 
 ```yaml
 low_color: "#f05b70"
@@ -43,24 +75,17 @@ show_ticks: true
 show_labels: true
 ```
 
-The visual editor also provides color pickers, an on/off switch for neon glow, and scale controls. Neon glow is enabled by default; set `neon_glow_enabled: false` to disable the effect, or adjust `neon_glow` from 0 to 20 px. All three gauge zones remain visible at all times: red from 0–30%, yellow from 30–70%, and green from 70–100%. The needle points to the current SOC. You can set the tick interval and number-label interval independently (tick interval 1–50%, label interval 5–50%), and show or hide ticks and labels separately. When labels are enabled, zone boundaries and endpoints (0%, 30%, 70%, 100%) are always included.
-
-Add a second card for another battery by changing the name and entity IDs, for example:
-
-```yaml
-type: custom:rosty-battery-card
-name: Акумулятор 314 Ah
-soc: sensor.battery_314_soc
-voltage: sensor.battery_314_voltage
-current: sensor.battery_314_current
-power: sensor.battery_314_power
-```
+The visual editor provides color pickers, a severity JSON editor, a neon glow on/off switch, and scale controls. When `severity` is not provided, the legacy low/normal/full colors are used as three default bands (0–30%, 30–70%, 70–100%). Neon glow is enabled by default; set `neon_glow_enabled: false` to disable it, or adjust `neon_glow` from 0 to 20 px. Tick and number-label spacing can be configured independently.
 
 ## Options
 
 | Option | Required | Description |
 | --- | --- | --- |
 | `name` | No | Card heading |
+| `style` | No | Gauge style; currently `needle` |
+| `entities` | No | Entity list; the first item is used as SOC (or use `soc`) |
+| `min` / `max` | No | Gauge scale limits (defaults 0 and 100) |
+| `severity` | No | Array of `from`, `color`, and optional `label` entries defining color bands |
 | `soc` | Yes | SOC sensor (0–100%) |
 | `voltage` | No | Battery voltage sensor |
 | `current` | No | Battery current sensor |
