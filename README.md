@@ -28,7 +28,7 @@ To customize the appearance, add any of these optional hex color values:
 
 ```yaml
 low_color: "#f05b70"
-normal_color: "#ec91c2"
+normal_color: "#f5c542"
 full_color: "#55c98a"
 background_color: "#171719"
 panel_color: "#25252a"
