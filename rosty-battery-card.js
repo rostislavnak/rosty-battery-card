@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.4.3';
+const VERSION = '1.4.4';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
