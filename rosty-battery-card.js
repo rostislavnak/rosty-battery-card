@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.0.2';
+const VERSION = '1.1.0';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -17,6 +17,7 @@ class RostyBatteryCard extends HTMLElement {
       voltage: '',
       current: '',
       power: '',
+      capacity: '',
       low_color: '#f05b70',
       normal_color: '#ec91c2',
       full_color: '#55c98a',
@@ -67,6 +68,7 @@ class RostyBatteryCard extends HTMLElement {
     const voltageState = this._state(c.voltage);
     const currentState = this._state(c.current);
     const powerState = this._state(c.power);
+    const capacityState = this._state(c.capacity);
     const soc = Math.max(0, Math.min(100, socState ? socState.value : 0));
     const voltage = voltageState ? voltageState.value : null;
     const current = currentState ? currentState.value : null;
@@ -100,6 +102,7 @@ class RostyBatteryCard extends HTMLElement {
       '.metric{padding:10px 7px 9px}.label{margin-bottom:5px;color:#a5a5ae;font-size:9px;letter-spacing:1.05px}' +
       '.value{overflow:hidden;color:#fff;font-size:clamp(16px,5vw,23px);font-weight:550;white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}' +
       '.power{margin-top:9px;padding:9px}.power .label{margin-bottom:2px}.power .value{font-size:26px}' +
+      '.capacity{margin-top:8px;color:#a5a5ae;text-align:center;font-size:11px;letter-spacing:.02em}.capacity strong{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}' +
       '@media(prefers-reduced-motion:reduce){.progress{transition:none}}' +
       '</style>' +
       '<ha-card>' +
@@ -115,7 +118,9 @@ class RostyBatteryCard extends HTMLElement {
       '<div class="metric"><div class="label">СТРУМ</div><div class="value">' + unitValue(current, currentState ? currentState.unit || 'A' : 'A', 2) + '</div></div>' +
       '</div><div class="power"><div class="label">ПОТОЧНА ПОТУЖНІСТЬ</div><div class="value">' +
       unitValue(power, powerState ? powerState.unit || 'W' : 'W', 0) +
-      '</div></div></ha-card>';
+      '</div></div>' +
+      (capacityState ? '<div class="capacity">ЗАЛИШКОВА ЄМНІСТЬ: <strong>' + unitValue(capacityState.value, capacityState.unit || 'Ah', 1) + '</strong></div>' : '') +
+      '</ha-card>';
   }
 
   static getConfigElement() {
@@ -129,6 +134,7 @@ class RostyBatteryCard extends HTMLElement {
       voltage: 'sensor.battery_280_voltage',
       current: 'sensor.battery_280_current',
       power: 'sensor.battery_280_power',
+      capacity: 'sensor.battery_280_remaining_capacity',
     };
   }
 }
@@ -159,6 +165,7 @@ class RostyBatteryCardEditor extends HTMLElement {
       ['voltage', 'Напруга'],
       ['current', 'Струм'],
       ['power', 'Потужність (необов’язково)'],
+      ['capacity', 'Залишкова ємність (необов’язково)'],
     ];
     this.shadowRoot.innerHTML =
       '<style>.fields{display:grid;gap:10px}label{display:grid;gap:4px;color:var(--primary-text-color);font-size:13px}' +
@@ -192,7 +199,7 @@ if (!window.customCards.some(card => card.type === 'rosty-battery-card')) {
   window.customCards.push({
     type: 'rosty-battery-card',
     name: 'Rosty Battery Card',
-    description: 'Dark semicircle battery gauge with SOC, voltage, current and power.',
+    description: 'Dark semicircle battery gauge with SOC, voltage, current, power and remaining capacity.',
     preview: true,
   });
 }
