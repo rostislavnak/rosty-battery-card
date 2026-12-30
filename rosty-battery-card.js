@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.4.2';
+const VERSION = '1.4.3';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -28,6 +28,7 @@ class RostyBatteryCard extends HTMLElement {
       muted_color: '#a8a8b0',
       needle_color: '#ffffff',
       tick_color: '#c7c7ce',
+      neon_glow_enabled: true,
       neon_glow: 8,
       tick_interval: 5,
       label_interval: 10,
@@ -96,8 +97,9 @@ class RostyBatteryCard extends HTMLElement {
     const mutedColor = this._validColor(c.muted_color, '#a8a8b0');
     const needleColor = this._validColor(c.needle_color, '#ffffff');
     const tickColor = this._validColor(c.tick_color, '#c7c7ce');
+    const neonGlowEnabled = c.neon_glow_enabled !== false;
     const neonGlow = Math.max(0, Math.min(20, Number(c.neon_glow ?? 8) || 0));
-    const zoneGlow = (zoneColor) => neonGlow > 0
+    const zoneGlow = (zoneColor) => neonGlowEnabled && neonGlow > 0
       ? 'filter:drop-shadow(0 0 ' + neonGlow + 'px ' + zoneColor + ') drop-shadow(0 0 ' + (neonGlow * 1.6).toFixed(1) + 'px ' + zoneColor + '88);'
       : '';
     const lowZoneColor = this._validColor(c.low_color, '#f05b70');
@@ -236,6 +238,8 @@ class RostyBatteryCardEditor extends HTMLElement {
       muted_color: '#a8a8b0',
       needle_color: '#ffffff',
       tick_color: '#c7c7ce',
+      neon_glow_enabled: true,
+      neon_glow: 8,
       tick_interval: 5,
       label_interval: 10,
       show_ticks: true,
@@ -276,6 +280,7 @@ class RostyBatteryCardEditor extends HTMLElement {
       ['muted_color', 'Колір підписів', 'color'],
       ['needle_color', 'Колір стрілки', 'color'],
       ['tick_color', 'Колір поділок шкали', 'color'],
+      ['neon_glow_enabled', 'Увімкнути неонову підсвітку', 'checkbox'],
       ['neon_glow', 'Інтенсивність неонової підсвітки (px)', 'number'],
       ['tick_interval', 'Крок поділок (%)', 'number'],
       ['label_interval', 'Крок цифр на шкалі (%)', 'number'],
@@ -288,6 +293,7 @@ class RostyBatteryCardEditor extends HTMLElement {
       'label{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;color:var(--primary-text-color);font-size:13px}' +
       'input{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)}' +
       'input[type=color]{height:42px;padding:4px;cursor:pointer}' +
+      'input[type=checkbox]{width:18px;height:18px;padding:0;align-self:flex-start;accent-color:#f5c542;cursor:pointer}' +
       '.section{grid-column:1/-1;margin-top:5px;padding-top:9px;border-top:1px solid var(--divider-color);font-weight:600;color:var(--primary-text-color)}' +
       'small{grid-column:1/-1;color:var(--secondary-text-color);line-height:1.4}' +
       '@media(max-width:560px){.fields{grid-template-columns:1fr}}' +
@@ -295,7 +301,7 @@ class RostyBatteryCardEditor extends HTMLElement {
       fields.map(([key, label, type], index) => {
         const heading = index === 6 ? '<div class="section">Налаштування кольорів</div>' :
           (index === 16 ? '<div class="section">Неонова підсвітка</div>' :
-          (index === 17 ? '<div class="section">Налаштування шкали</div>' : ''));
+          (index === 18 ? '<div class="section">Налаштування шкали</div>' : ''));
         const rawValue = this._config[key];
         const value = rawValue === undefined || rawValue === null ? '' : rawValue;
         const inputAttrs = type === 'checkbox'
@@ -304,7 +310,7 @@ class RostyBatteryCardEditor extends HTMLElement {
             (type === 'number' ? ' min="' + (key === 'neon_glow' ? '0' : (key === 'label_interval' ? '5' : '1')) + '" max="' + (key === 'neon_glow' ? '20' : '50') + '" step="1"' : '');
         return heading + '<label>' + label + '<input data-key="' + key + '" type="' + type + '"' + inputAttrs + '></label>';
       }).join('') +
-      '<small>Неонова підсвітка застосовується окремо до кожної кольорової зони. Вкажи 0, щоб вимкнути її, або 1–20 для налаштування інтенсивності. Крок поділок і цифр задається у відсотках.</small></div>';
+      '<small>Неонову підсвітку можна повністю вмикати та вимикати. Інтенсивність задається окремо від перемикача: 0–20 px. Крок поділок і цифр задається у відсотках.</small></div>';
     this.shadowRoot.querySelectorAll('input').forEach(input => {
       input.addEventListener('change', event => {
         const key = event.target.dataset.key;
