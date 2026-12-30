@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.2.1';
+const VERSION = '1.3.0';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -26,6 +26,8 @@ class RostyBatteryCard extends HTMLElement {
       track_color: '#34343c',
       text_color: '#ffffff',
       muted_color: '#a8a8b0',
+      needle_color: '#ffffff',
+      tick_color: '#c7c7ce',
       show_status: false,
       ...config,
     };
@@ -87,10 +89,38 @@ class RostyBatteryCard extends HTMLElement {
     const trackColor = this._validColor(c.track_color, '#34343c');
     const textColor = this._validColor(c.text_color, '#ffffff');
     const mutedColor = this._validColor(c.muted_color, '#a8a8b0');
+    const needleColor = this._validColor(c.needle_color, '#ffffff');
+    const tickColor = this._validColor(c.tick_color, '#c7c7ce');
     const status = !socState ? 'Немає даних' :
       (soc <= 15 ? 'Низький заряд' : (soc >= 95 ? 'Заряджено' : 'У роботі'));
-    const total = 283;
-    const filled = total * soc / 100;
+    const cx = 150, cy = 130, radius = 108;
+    const pointAt = (percent, r) => {
+      const angle = Math.PI * (1 - percent / 100);
+      return { x: cx + Math.cos(angle) * r, y: cy - Math.sin(angle) * r };
+    };
+    const arcPath = (from, to, r) => {
+      const a = pointAt(from, r), b = pointAt(to, r);
+      return 'M ' + a.x.toFixed(2) + ' ' + a.y.toFixed(2) + ' A ' + r + ' ' + r + ' 0 0 1 ' + b.x.toFixed(2) + ' ' + b.y.toFixed(2);
+    };
+    const tickMarkup = Array.from({ length: 21 }, (_, i) => i * 5).map(p => {
+      const major = p % 10 === 0 || p === 15 || p === 95;
+      const a = pointAt(p, 115), b = pointAt(p, major ? 126 : 121);
+      return '<line x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + b.x.toFixed(2) + '" y2="' + b.y.toFixed(2) + '" stroke="' + tickColor + '" stroke-width="' + (major ? 1.8 : 1) + '" stroke-linecap="round" opacity="' + (major ? '0.95' : '0.55') + '"/>';
+    }).join('');
+    const scaleMarkup = [0, 15, 50, 95, 100].map(p => {
+      const pt = pointAt(p, 88);
+      const y = (p === 0 || p === 100) ? pt.y + 15 : pt.y - 5;
+      return '<text x="' + pt.x.toFixed(2) + '" y="' + y.toFixed(2) + '" text-anchor="middle" fill="' + mutedColor + '" font-size="9" font-weight="600">' + p + '</text>';
+    }).join('');
+    const needleTip = pointAt(soc, 78);
+    const needleBase = pointAt(soc, 61);
+    const dx = needleTip.x - cx, dy = needleTip.y - cy;
+    const len = Math.sqrt(dx * dx + dy * dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const needleMarkup =
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + needleBase.x.toFixed(2) + '" y2="' + needleBase.y.toFixed(2) + '" stroke="' + needleColor + '" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<polygon points="' + needleTip.x.toFixed(2) + ',' + needleTip.y.toFixed(2) + ' ' + (needleBase.x + nx * 5).toFixed(2) + ',' + (needleBase.y + ny * 5).toFixed(2) + ' ' + (needleBase.x - nx * 5).toFixed(2) + ',' + (needleBase.y - ny * 5).toFixed(2) + '" fill="' + needleColor + '"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="' + needleColor + '" stroke="' + backgroundColor + '" stroke-width="2"/>';
     const unitValue = (value, unit, digits) => value === null
       ? '—'
       : this._format(value, digits) + ' ' + this._escape(unit);
@@ -103,26 +133,34 @@ class RostyBatteryCard extends HTMLElement {
       '.name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:650;letter-spacing:.09em;text-transform:uppercase}' +
       '.status{flex:none;border:1px solid ' + color + '66;border-radius:30px;padding:4px 8px;color:' + color + ';font-size:10px;letter-spacing:.06em}' +
       '.gauge{display:block;width:100%;max-width:330px;margin:0 auto -3px;overflow:visible}' +
-      '.track{fill:none;stroke:' + trackColor + ';stroke-width:12;stroke-linecap:round}' +
-      '.progress{fill:none;stroke:' + color + ';stroke-width:12;stroke-linecap:round;stroke-dasharray:' + filled + ' ' + total + ';transition:stroke-dasharray .45s ease,stroke .25s ease;filter:drop-shadow(0 0 5px ' + color + '55)}' +
-      '.percent{fill:' + textColor + ';font-size:43px;font-weight:600;text-anchor:middle}' +
-      '.caption{fill:' + mutedColor + ';font-size:9px;letter-spacing:2px;text-anchor:middle}' +
+      '.track{fill:none;stroke:' + trackColor + ';stroke-width:13;stroke-linecap:round}' +
+      '.zone{fill:none;stroke-width:13;stroke-linecap:butt}' +
+      '.zone-low{stroke:' + this._validColor(c.low_color, '#f05b70') + '}' +
+      '.zone-normal{stroke:' + this._validColor(c.normal_color, '#f5c542') + '}' +
+      '.zone-full{stroke:' + this._validColor(c.full_color, '#55c98a') + '}' +
+      '.percent{fill:' + textColor + ';font-size:36px;font-weight:650;text-anchor:middle;font-variant-numeric:tabular-nums}' +
+      '.caption{fill:' + mutedColor + ';font-size:8px;letter-spacing:2px;text-anchor:middle}' +
       '.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:-1px}' +
       '.metric,.power{min-width:0;border-radius:12px;background:' + panelColor + ';text-align:center}' +
       '.metric{padding:10px 7px 9px}.label{margin-bottom:5px;color:' + mutedColor + ';font-size:9px;letter-spacing:1.05px}' +
       '.value{overflow:hidden;color:' + textColor + ';font-size:clamp(16px,5vw,23px);font-weight:550;white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}' +
       '.power{margin-top:9px;padding:9px}.power .label{margin-bottom:2px}.power .value{font-size:26px}' +
       '.capacity{margin-top:8px;color:' + mutedColor + ';text-align:center;font-size:11px;letter-spacing:.02em}.capacity strong{color:' + textColor + ';font-weight:600;font-variant-numeric:tabular-nums}' +
-      '@media(prefers-reduced-motion:reduce){.progress{transition:none}}' +
+      '@media(prefers-reduced-motion:reduce){.zone{transition:none}}' +
       '</style>' +
       '<ha-card>' +
       '<div class="head"><div class="name">' + this._escape(c.name) + '</div>' +
       (c.show_status ? '<div class="status">' + status + '</div>' : '') + '</div>' +
-      '<svg class="gauge" viewBox="0 0 300 174" role="img" aria-label="Заряд батареї ' + this._format(soc, 1) + ' відсотків">' +
-      '<path class="track" d="M 31 145 A 119 119 0 0 1 269 145" pathLength="283"/>' +
-      '<path class="progress" d="M 31 145 A 119 119 0 0 1 269 145" pathLength="283"/>' +
-      '<text class="percent" x="150" y="101">' + (socState ? this._format(soc, 1) + '%' : '—') + '</text>' +
-      '<text class="caption" x="150" y="123">STATE OF CHARGE</text></svg>' +
+      '<svg class="gauge" viewBox="0 0 300 202" role="img" aria-label="Спідометр заряду батареї ' + this._format(soc, 1) + ' відсотків">' +
+      '<path class="track" d="' + arcPath(0, 100, radius) + '"/>' +
+      '<path class="zone zone-low" d="' + arcPath(0, 15, radius) + '"/>' +
+      '<path class="zone zone-normal" d="' + arcPath(15, 95, radius) + '"/>' +
+      '<path class="zone zone-full" d="' + arcPath(95, 100, radius) + '"/>' +
+      '<g class="ticks">' + tickMarkup + '</g>' +
+      '<g class="scale-labels">' + scaleMarkup + '</g>' +
+      '<g class="needle">' + needleMarkup + '</g>' +
+      '<text class="percent" x="150" y="177">' + (socState ? this._format(soc, 1) + '%' : '—') + '</text>' +
+      '<text class="caption" x="150" y="193">STATE OF CHARGE</text></svg>' +
       '<div class="metrics">' +
       '<div class="metric"><div class="label">НАПРУГА</div><div class="value">' + unitValue(voltage, voltageState ? voltageState.unit || 'V' : 'V', 2) + '</div></div>' +
       '<div class="metric"><div class="label">СТРУМ</div><div class="value">' + unitValue(current, currentState ? currentState.unit || 'A' : 'A', 2) + '</div></div>' +
@@ -153,6 +191,8 @@ class RostyBatteryCard extends HTMLElement {
       track_color: '#34343c',
       text_color: '#ffffff',
       muted_color: '#a8a8b0',
+      needle_color: '#ffffff',
+      tick_color: '#c7c7ce',
     };
   }
 }
@@ -168,6 +208,8 @@ class RostyBatteryCardEditor extends HTMLElement {
       track_color: '#34343c',
       text_color: '#ffffff',
       muted_color: '#a8a8b0',
+      needle_color: '#ffffff',
+      tick_color: '#c7c7ce',
       ...config,
     };
     this._render();
@@ -202,6 +244,8 @@ class RostyBatteryCardEditor extends HTMLElement {
       ['track_color', 'Колір незаповненої дуги', 'color'],
       ['text_color', 'Колір основного тексту', 'color'],
       ['muted_color', 'Колір підписів', 'color'],
+      ['needle_color', 'Колір стрілки', 'color'],
+      ['tick_color', 'Колір поділок шкали', 'color'],
     ];
     this.shadowRoot.innerHTML =
       '<style>' +
@@ -218,7 +262,7 @@ class RostyBatteryCardEditor extends HTMLElement {
         const value = this._config[key] || (type === 'color' ? '#ffffff' : '');
         return heading + '<label>' + label + '<input data-key="' + key + '" type="' + type + '" value="' + this._escape(value) + '"></label>';
       }).join('') +
-      '<small>Зміни кольори за допомогою палітри. Колір дуги автоматично змінюється залежно від рівня заряду. У YAML також можна вказувати власні значення кольорів.</small></div>';
+      '<small>Шкала постійно показує три зони: червона 0–15%, жовта 15–95%, зелена 95–100%. Стрілка вказує поточний заряд. Кольори можна змінювати палітрою.</small></div>';
     this.shadowRoot.querySelectorAll('input').forEach(input => {
       input.addEventListener('change', event => {
         this._config[event.target.dataset.key] = event.target.value;
