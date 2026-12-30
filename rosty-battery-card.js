@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.4.4';
+const VERSION = '1.5.0';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -10,9 +10,14 @@ class RostyBatteryCard extends HTMLElement {
   }
 
   setConfig(config) {
-    if (!config || !config.soc) throw new Error('Rosty Battery Card: set the SOC entity.');
+    const input = { ...(config || {}) };
+    if (!input.soc && Array.isArray(input.entities) && input.entities.length) input.soc = input.entities[0];
+    if (!input.soc) throw new Error('Rosty Battery Card: set the SOC entity using soc or entities[0].');
     this._config = {
       name: 'Battery',
+      style: 'needle',
+      min: 0,
+      max: 100,
       soc: '',
       voltage: '',
       current: '',
@@ -35,7 +40,7 @@ class RostyBatteryCard extends HTMLElement {
       show_ticks: true,
       show_labels: true,
       show_status: false,
-      ...config,
+      ...input,
     };
     this._render();
   }
@@ -71,7 +76,14 @@ class RostyBatteryCard extends HTMLElement {
   }
 
   _validColor(value, fallback) {
-    return /^#[0-9a-fA-F]{6}$/.test(String(value)) ? value : fallback;
+    const raw = String(value || '').trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw;
+    const named = {
+      red: '#ef4444', amber: '#f59e0b', orange: '#f97316', yellow: '#f5c542',
+      green: '#22c55e', lime: '#84cc16', blue: '#3b82f6', cyan: '#06b6d4',
+      purple: '#a855f7', pink: '#ec4899', white: '#ffffff', grey: '#9ca3af', gray: '#9ca3af'
+    };
+    return named[raw.toLowerCase()] || fallback;
   }
 
   _render() {
@@ -82,14 +94,39 @@ class RostyBatteryCard extends HTMLElement {
     const currentState = this._state(c.current);
     const powerState = this._state(c.power);
     const capacityState = this._state(c.capacity);
-    const soc = Math.max(0, Math.min(100, socState ? socState.value : 0));
+    const rawSoc = socState ? socState.value : Number(c.min ?? 0);
+    const minValue = Number.isFinite(Number(c.min)) ? Number(c.min) : 0;
+    const maxValue = Number.isFinite(Number(c.max)) && Number(c.max) > minValue ? Number(c.max) : 100;
+    const rangeValue = maxValue - minValue;
+    const soc = Math.max(0, Math.min(100, ((rawSoc - minValue) / rangeValue) * 100));
     const voltage = voltageState ? voltageState.value : null;
     const current = currentState ? currentState.value : null;
     const power = powerState ? powerState.value :
       (voltage !== null && current !== null ? voltage * current : null);
-    const color = soc <= 30
-      ? this._validColor(c.low_color, '#f05b70')
-      : (soc >= 70 ? this._validColor(c.full_color, '#55c98a') : this._validColor(c.normal_color, '#f5c542'));
+    const defaultSeverity = [
+      { from: minValue, color: c.low_color || '#f05b70', label: 'Low' },
+      { from: minValue + rangeValue * 0.3, color: c.normal_color || '#f5c542', label: 'Normal' },
+      { from: minValue + rangeValue * 0.7, color: c.full_color || '#55c98a', label: 'High' },
+    ];
+    const severitySource = Array.isArray(c.severity) && c.severity.length ? c.severity : defaultSeverity;
+    let severityBands = severitySource
+      .map(item => ({
+        from: Number(item.from),
+        color: this._validColor(item.color, '#f5c542'),
+        label: typeof item.label === 'string' ? item.label : '',
+      }))
+      .filter(item => Number.isFinite(item.from) && item.from < maxValue)
+      .sort((a, b) => a.from - b.from);
+    severityBands = severityBands.filter((item, index, arr) => index === arr.findIndex(other => other.from === item.from));
+    if (!severityBands.length) severityBands = [{ from: minValue, color: this._validColor(c.normal_color, '#f5c542'), label: '' }];
+    if (severityBands[0].from > minValue) severityBands.unshift({ ...severityBands[0], from: minValue });
+    severityBands = severityBands.map((item, index, arr) => ({
+      ...item,
+      start: Math.max(minValue, item.from),
+      end: Math.min(maxValue, index + 1 < arr.length ? arr[index + 1].from : maxValue),
+    })).filter(item => item.end > item.start);
+    const activeBand = [...severityBands].reverse().find(item => rawSoc >= item.start) || severityBands[0];
+    const color = activeBand ? activeBand.color : this._validColor(c.normal_color, '#f5c542');
     const backgroundColor = this._validColor(c.background_color, '#171719');
     const panelColor = this._validColor(c.panel_color, '#25252a');
     const trackColor = this._validColor(c.track_color, '#34343c');
@@ -109,8 +146,7 @@ class RostyBatteryCard extends HTMLElement {
     const labelInterval = Math.max(5, Math.min(50, Math.round(Number(c.label_interval) || 10)));
     const showTicks = c.show_ticks !== false;
     const showLabels = c.show_labels !== false;
-    const status = !socState ? 'Немає даних' :
-      (soc <= 30 ? 'Низький заряд' : (soc >= 70 ? 'Високий заряд' : 'У роботі'));
+    const status = !socState ? 'Немає даних' : (activeBand && activeBand.label ? activeBand.label : 'У роботі');
     const cx = 150, cy = 130, radius = 108;
     const pointAt = (percent, r) => {
       const angle = Math.PI * (1 - percent / 100);
@@ -123,18 +159,27 @@ class RostyBatteryCard extends HTMLElement {
     const tickValues = [];
     for (let p = 0; p < 100; p += tickInterval) tickValues.push(p);
     if (tickValues[tickValues.length - 1] !== 100) tickValues.push(100);
+    const severityPositions = severityBands.map(item => ((item.start - minValue) / rangeValue) * 100);
+    const isSeverityPosition = p => severityPositions.some(value => Math.abs(value - p) < 0.001);
     const tickMarkup = showTicks ? tickValues.map(p => {
-      const major = p % labelInterval === 0 || p === 30 || p === 70 || p === 100;
+      const major = p % labelInterval === 0 || isSeverityPosition(p) || p === 100;
       const a = pointAt(p, 115), b = pointAt(p, major ? 126 : 121);
       return '<line x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + b.x.toFixed(2) + '" y2="' + b.y.toFixed(2) + '" stroke="' + tickColor + '" stroke-width="' + (major ? 1.8 : 1) + '" stroke-linecap="round" opacity="' + (major ? '0.95' : '0.55') + '"/>';
     }).join('') : '';
-    const labelValues = new Set([0, 30, 50, 70, 100]);
+    const labelValues = new Set([0, 50, 100, ...severityPositions.map(value => Math.round(value * 100) / 100)]);
     for (let p = 0; p <= 100; p += labelInterval) labelValues.add(p);
     const scaleMarkup = showLabels ? Array.from(labelValues).sort((a, b) => a - b).map(p => {
       const pt = pointAt(p, 88);
       const y = (p === 0 || p === 100) ? pt.y + 15 : pt.y - 5;
-      return '<text x="' + pt.x.toFixed(2) + '" y="' + y.toFixed(2) + '" text-anchor="middle" fill="' + mutedColor + '" font-size="9" font-weight="600">' + p + '</text>';
+      const scaleValue = minValue + (p / 100) * rangeValue;
+      const digits = Number.isInteger(scaleValue) ? 0 : 1;
+      return '<text x="' + pt.x.toFixed(2) + '" y="' + y.toFixed(2) + '" text-anchor="middle" fill="' + mutedColor + '" font-size="9" font-weight="600">' + this._format(scaleValue, digits) + '</text>';
     }).join('') : '';
+    const zoneMarkup = severityBands.map(item => {
+      const fromPercent = ((item.start - minValue) / rangeValue) * 100;
+      const toPercent = ((item.end - minValue) / rangeValue) * 100;
+      return '<path class="zone" d="' + arcPath(fromPercent, toPercent, radius) + '" style="stroke:' + item.color + ';' + zoneGlow(item.color) + '"/>';
+    }).join('');
     const needleTip = pointAt(soc, 78);
     const needleBase = pointAt(soc, 61);
     const dx = needleTip.x - cx, dy = needleTip.y - cy;
@@ -158,9 +203,7 @@ class RostyBatteryCard extends HTMLElement {
       '.gauge{display:block;width:100%;max-width:330px;margin:0 auto -3px;overflow:visible}' +
       '.track{fill:none;stroke:' + trackColor + ';stroke-width:13;stroke-linecap:round}' +
       '.zone{fill:none;stroke-width:13;stroke-linecap:butt}' +
-      '.zone-low{stroke:' + lowZoneColor + ';' + zoneGlow(lowZoneColor) + '}' +
-      '.zone-normal{stroke:' + normalZoneColor + ';' + zoneGlow(normalZoneColor) + '}' +
-      '.zone-full{stroke:' + fullZoneColor + ';' + zoneGlow(fullZoneColor) + '}' +
+      '.zone{stroke-width:13;stroke-linecap:butt;fill:none}' +
       '.percent{fill:' + textColor + ';font-size:36px;font-weight:650;text-anchor:middle;font-variant-numeric:tabular-nums}' +
       '.caption{fill:' + mutedColor + ';font-size:8px;letter-spacing:2px;text-anchor:middle}' +
       '.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:-1px}' +
@@ -176,13 +219,11 @@ class RostyBatteryCard extends HTMLElement {
       (c.show_status ? '<div class="status">' + status + '</div>' : '') + '</div>' +
       '<svg class="gauge" viewBox="0 0 300 202" role="img" aria-label="Спідометр заряду батареї ' + this._format(soc, 1) + ' відсотків">' +
       '<path class="track" d="' + arcPath(0, 100, radius) + '"/>' +
-      '<path class="zone zone-low" d="' + arcPath(0, 30, radius) + '"/>' +
-      '<path class="zone zone-normal" d="' + arcPath(30, 70, radius) + '"/>' +
-      '<path class="zone zone-full" d="' + arcPath(70, 100, radius) + '"/>' +
+      zoneMarkup +
       '<g class="ticks">' + tickMarkup + '</g>' +
       '<g class="scale-labels">' + scaleMarkup + '</g>' +
       '<g class="needle">' + needleMarkup + '</g>' +
-      '<text class="percent" x="150" y="177">' + (socState ? this._format(soc, 1) + '%' : '—') + '</text>' +
+      '<text class="percent" x="150" y="177">' + (socState ? this._format(rawSoc, 1) + '%' : '—') + '</text>' +
       '<text class="caption" x="150" y="193">STATE OF CHARGE</text></svg>' +
       '<div class="metrics">' +
       '<div class="metric"><div class="label">НАПРУГА</div><div class="value">' + unitValue(voltage, voltageState ? voltageState.unit || 'V' : 'V', 2) + '</div></div>' +
@@ -201,6 +242,9 @@ class RostyBatteryCard extends HTMLElement {
   static getStubConfig() {
     return {
       name: 'Акумулятор 280 Ah',
+      style: 'needle',
+      min: 0,
+      max: 100,
       soc: 'sensor.battery_280_soc',
       voltage: 'sensor.battery_280_voltage',
       current: 'sensor.battery_280_current',
@@ -270,6 +314,10 @@ class RostyBatteryCardEditor extends HTMLElement {
       ['current', 'Струм', 'text'],
       ['power', 'Потужність (необов’язково)', 'text'],
       ['capacity', 'Залишкова ємність (необов’язково)', 'text'],
+      ['style', 'Стиль шкали (needle)', 'text'],
+      ['min', 'Мінімум шкали', 'number'],
+      ['max', 'Максимум шкали', 'number'],
+      ['severity_json', 'Зони кольорів (JSON)', 'textarea'],
       ['low_color', 'Колір червоної зони (0–30%)', 'color'],
       ['normal_color', 'Колір жовтої зони (30–70%)', 'color'],
       ['full_color', 'Колір зеленої зони (70–100%)', 'color'],
@@ -290,6 +338,8 @@ class RostyBatteryCardEditor extends HTMLElement {
     this.shadowRoot.innerHTML =
       '<style>' +
       '.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}' +
+      'textarea{box-sizing:border-box;width:100%;min-width:0;min-height:118px;padding:9px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color);font:12px/1.4 monospace;resize:vertical}' +
+      '.wide{grid-column:1/-1}' +
       'label{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;color:var(--primary-text-color);font-size:13px}' +
       'input{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)}' +
       'input[type=color]{height:42px;padding:4px;cursor:pointer}' +
@@ -299,24 +349,56 @@ class RostyBatteryCardEditor extends HTMLElement {
       '@media(max-width:560px){.fields{grid-template-columns:1fr}}' +
       '</style><div class="fields">' +
       fields.map(([key, label, type], index) => {
-        const heading = index === 6 ? '<div class="section">Налаштування кольорів</div>' :
-          (index === 16 ? '<div class="section">Неонова підсвітка</div>' :
-          (index === 18 ? '<div class="section">Налаштування шкали</div>' : ''));
+        const heading = key === 'severity_json' ? '<div class="section">Налаштування зон SOC (severity)</div>' :
+          (key === 'low_color' ? '<div class="section">Налаштування кольорів за замовчуванням</div>' :
+          (key === 'neon_glow_enabled' ? '<div class="section">Неонова підсвітка</div>' :
+          (key === 'tick_interval' ? '<div class="section">Налаштування шкали</div>' : '')));
         const rawValue = this._config[key];
         const value = rawValue === undefined || rawValue === null ? '' : rawValue;
+        if (type === 'textarea') {
+          const severityText = Array.isArray(this._config.severity) ? JSON.stringify(this._config.severity, null, 2) : '';
+          return heading + '<label class="wide">' + label + '<textarea data-key="severity_json" placeholder='[{"from":0,"color":"red","label":"Low"},{"from":20,"color":"amber"},{"from":50,"color":"green"}]'>' + this._escape(severityText) + '</textarea></label>';
+        }
         const inputAttrs = type === 'checkbox'
           ? (value !== false ? ' checked' : '')
           : ' value="' + this._escape(type === 'color' && !value ? '#ffffff' : value) + '"' +
-            (type === 'number' ? ' min="' + (key === 'neon_glow' ? '0' : (key === 'label_interval' ? '5' : '1')) + '" max="' + (key === 'neon_glow' ? '20' : '50') + '" step="1"' : '');
+            (type === 'number' ? ' min="' + (key === 'neon_glow' ? '0' : (key === 'label_interval' ? '5' : '') ) + '" max="' + (key === 'neon_glow' ? '20' : '50') + '" step="1"' : '');
         return heading + '<label>' + label + '<input data-key="' + key + '" type="' + type + '"' + inputAttrs + '></label>';
       }).join('') +
-      '<small>Неонову підсвітку можна повністю вмикати та вимикати. Інтенсивність задається окремо від перемикача: 0–20 px. Крок поділок і цифр задається у відсотках.</small></div>';
+      '<small>Задай min/max і список зон у JSON: кожен елемент має from, color та необов’язковий label. Зони автоматично простягаються до наступного from, а остання — до max. Якщо severity не задано, працюють стандартні кольорові налаштування. Неон можна вмикати/вимикати окремо.</small></div>';
     this.shadowRoot.querySelectorAll('input').forEach(input => {
       input.addEventListener('change', event => {
         const key = event.target.dataset.key;
         const type = event.target.type;
-        this._config[key] = type === 'checkbox' ? event.target.checked :
-          (type === 'number' ? Math.max(key === 'neon_glow' ? 0 : (key === 'label_interval' ? 5 : 1), Math.min(key === 'neon_glow' ? 20 : 50, Math.round(Number(event.target.value) || 0))) : event.target.value);
+        if (key === 'severity_json') {
+          const raw = event.target.value.trim();
+          if (!raw) {
+            delete this._config.severity;
+          } else {
+            try {
+              const parsed = JSON.parse(raw);
+              if (!Array.isArray(parsed) || parsed.some(item => !item || !Number.isFinite(Number(item.from)) || typeof item.color !== 'string')) {
+                event.target.setCustomValidity('Потрібен JSON-масив об’єктів із from та color.');
+                event.target.reportValidity();
+                return;
+              }
+              event.target.setCustomValidity('');
+              this._config.severity = parsed;
+            } catch (error) {
+              event.target.setCustomValidity('Перевір синтаксис JSON.');
+              event.target.reportValidity();
+              return;
+            }
+          }
+        } else if (type === 'checkbox') {
+          this._config[key] = event.target.checked;
+        } else if (type === 'number') {
+          const min = key === 'neon_glow' ? 0 : (key === 'label_interval' ? 5 : -1000000);
+          const max = key === 'neon_glow' ? 20 : (key === 'label_interval' || key === 'tick_interval' ? 50 : 1000000);
+          this._config[key] = Math.max(min, Math.min(max, Number(event.target.value)));
+        } else {
+          this._config[key] = event.target.value;
+        }
         this.dispatchEvent(new CustomEvent('config-changed', {
           detail: { config: this._config },
           bubbles: true,
