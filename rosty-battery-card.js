@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.3.1';
+const VERSION = '1.4.0';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -28,6 +28,10 @@ class RostyBatteryCard extends HTMLElement {
       muted_color: '#a8a8b0',
       needle_color: '#ffffff',
       tick_color: '#c7c7ce',
+      tick_interval: 5,
+      label_interval: 10,
+      show_ticks: true,
+      show_labels: true,
       show_status: false,
       ...config,
     };
@@ -91,6 +95,10 @@ class RostyBatteryCard extends HTMLElement {
     const mutedColor = this._validColor(c.muted_color, '#a8a8b0');
     const needleColor = this._validColor(c.needle_color, '#ffffff');
     const tickColor = this._validColor(c.tick_color, '#c7c7ce');
+    const tickInterval = Math.max(1, Math.min(50, Math.round(Number(c.tick_interval) || 5)));
+    const labelInterval = Math.max(1, Math.min(50, Math.round(Number(c.label_interval) || 10)));
+    const showTicks = c.show_ticks !== false;
+    const showLabels = c.show_labels !== false;
     const status = !socState ? 'Немає даних' :
       (soc <= 30 ? 'Низький заряд' : (soc >= 70 ? 'Високий заряд' : 'У роботі'));
     const cx = 150, cy = 130, radius = 108;
@@ -102,16 +110,21 @@ class RostyBatteryCard extends HTMLElement {
       const a = pointAt(from, r), b = pointAt(to, r);
       return 'M ' + a.x.toFixed(2) + ' ' + a.y.toFixed(2) + ' A ' + r + ' ' + r + ' 0 0 1 ' + b.x.toFixed(2) + ' ' + b.y.toFixed(2);
     };
-    const tickMarkup = Array.from({ length: 21 }, (_, i) => i * 5).map(p => {
-      const major = p % 10 === 0 || p === 30 || p === 70;
+    const tickValues = [];
+    for (let p = 0; p < 100; p += tickInterval) tickValues.push(p);
+    if (tickValues[tickValues.length - 1] !== 100) tickValues.push(100);
+    const tickMarkup = showTicks ? tickValues.map(p => {
+      const major = p % labelInterval === 0 || p === 30 || p === 70 || p === 100;
       const a = pointAt(p, 115), b = pointAt(p, major ? 126 : 121);
       return '<line x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + b.x.toFixed(2) + '" y2="' + b.y.toFixed(2) + '" stroke="' + tickColor + '" stroke-width="' + (major ? 1.8 : 1) + '" stroke-linecap="round" opacity="' + (major ? '0.95' : '0.55') + '"/>';
-    }).join('');
-    const scaleMarkup = [0, 30, 50, 70, 100].map(p => {
+    }).join('') : '';
+    const labelValues = new Set([0, 30, 50, 70, 100]);
+    for (let p = 0; p <= 100; p += labelInterval) labelValues.add(p);
+    const scaleMarkup = showLabels ? Array.from(labelValues).sort((a, b) => a - b).map(p => {
       const pt = pointAt(p, 88);
       const y = (p === 0 || p === 100) ? pt.y + 15 : pt.y - 5;
       return '<text x="' + pt.x.toFixed(2) + '" y="' + y.toFixed(2) + '" text-anchor="middle" fill="' + mutedColor + '" font-size="9" font-weight="600">' + p + '</text>';
-    }).join('');
+    }).join('') : '';
     const needleTip = pointAt(soc, 78);
     const needleBase = pointAt(soc, 61);
     const dx = needleTip.x - cx, dy = needleTip.y - cy;
@@ -193,6 +206,10 @@ class RostyBatteryCard extends HTMLElement {
       muted_color: '#a8a8b0',
       needle_color: '#ffffff',
       tick_color: '#c7c7ce',
+      tick_interval: 5,
+      label_interval: 10,
+      show_ticks: true,
+      show_labels: true,
     };
   }
 }
@@ -210,6 +227,10 @@ class RostyBatteryCardEditor extends HTMLElement {
       muted_color: '#a8a8b0',
       needle_color: '#ffffff',
       tick_color: '#c7c7ce',
+      tick_interval: 5,
+      label_interval: 10,
+      show_ticks: true,
+      show_labels: true,
       ...config,
     };
     this._render();
@@ -246,6 +267,10 @@ class RostyBatteryCardEditor extends HTMLElement {
       ['muted_color', 'Колір підписів', 'color'],
       ['needle_color', 'Колір стрілки', 'color'],
       ['tick_color', 'Колір поділок шкали', 'color'],
+      ['tick_interval', 'Крок поділок (%)', 'number'],
+      ['label_interval', 'Крок цифр на шкалі (%)', 'number'],
+      ['show_ticks', 'Показувати поділки', 'checkbox'],
+      ['show_labels', 'Показувати цифри', 'checkbox'],
     ];
     this.shadowRoot.innerHTML =
       '<style>' +
@@ -258,14 +283,23 @@ class RostyBatteryCardEditor extends HTMLElement {
       '@media(max-width:560px){.fields{grid-template-columns:1fr}}' +
       '</style><div class="fields">' +
       fields.map(([key, label, type], index) => {
-        const heading = index === 6 ? '<div class="section">Налаштування кольорів</div>' : '';
-        const value = this._config[key] || (type === 'color' ? '#ffffff' : '');
-        return heading + '<label>' + label + '<input data-key="' + key + '" type="' + type + '" value="' + this._escape(value) + '"></label>';
+        const heading = index === 6 ? '<div class="section">Налаштування кольорів</div>' :
+          (index === 16 ? '<div class="section">Налаштування шкали</div>' : '');
+        const rawValue = this._config[key];
+        const value = rawValue === undefined || rawValue === null ? '' : rawValue;
+        const inputAttrs = type === 'checkbox'
+          ? (value !== false ? ' checked' : '')
+          : ' value="' + this._escape(value || (type === 'color' ? '#ffffff' : '')) + '"' +
+            (type === 'number' ? ' min="1" max="50" step="1"' : '');
+        return heading + '<label>' + label + '<input data-key="' + key + '" type="' + type + '"' + inputAttrs + '></label>';
       }).join('') +
-      '<small>Шкала постійно показує три зони: червона 0–30%, жовта 30–70%, зелена 70–100%. Стрілка вказує поточний заряд. Кольори можна змінювати палітрою.</small></div>';
+      '<small>Крок поділок і цифр задається у відсотках. Межі зон 0%, 30%, 70% і 100% залишаються позначеними завжди. Можна окремо вимкнути поділки або цифри.</small></div>';
     this.shadowRoot.querySelectorAll('input').forEach(input => {
       input.addEventListener('change', event => {
-        this._config[event.target.dataset.key] = event.target.value;
+        const key = event.target.dataset.key;
+        const type = event.target.type;
+        this._config[key] = type === 'checkbox' ? event.target.checked :
+          (type === 'number' ? Math.max(1, Math.min(50, Math.round(Number(event.target.value) || 1))) : event.target.value);
         this.dispatchEvent(new CustomEvent('config-changed', {
           detail: { config: this._config },
           bubbles: true,
