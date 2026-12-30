@@ -160,6 +160,7 @@ class RostyBatteryCard extends HTMLElement {
     for (let p = 0; p < 100; p += tickInterval) tickValues.push(p);
     if (tickValues[tickValues.length - 1] !== 100) tickValues.push(100);
     const severityPositions = severityBands.map(item => ((item.start - minValue) / rangeValue) * 100);
+    severityPositions.forEach(position => tickValues.push(position));
     const isSeverityPosition = p => severityPositions.some(value => Math.abs(value - p) < 0.001);
     const tickMarkup = showTicks ? tickValues.map(p => {
       const major = p % labelInterval === 0 || isSeverityPosition(p) || p === 100;
@@ -272,6 +273,9 @@ class RostyBatteryCard extends HTMLElement {
 class RostyBatteryCardEditor extends HTMLElement {
   setConfig(config) {
     this._config = {
+      style: 'needle',
+      min: 0,
+      max: 100,
       low_color: '#f05b70',
       normal_color: '#f5c542',
       full_color: '#55c98a',
@@ -357,7 +361,7 @@ class RostyBatteryCardEditor extends HTMLElement {
         const value = rawValue === undefined || rawValue === null ? '' : rawValue;
         if (type === 'textarea') {
           const severityText = Array.isArray(this._config.severity) ? JSON.stringify(this._config.severity, null, 2) : '';
-          return heading + '<label class="wide">' + label + '<textarea data-key="severity_json" placeholder='[{"from":0,"color":"red","label":"Low"},{"from":20,"color":"amber"},{"from":50,"color":"green"}]'>' + this._escape(severityText) + '</textarea></label>';
+          return heading + '<label class="wide">' + label + '<textarea data-key="severity_json" placeholder="[{&quot;from&quot;:0,&quot;color&quot;:&quot;red&quot;,&quot;label&quot;:&quot;Low&quot;},{&quot;from&quot;:20,&quot;color&quot;:&quot;amber&quot;},{&quot;from&quot;:50,&quot;color&quot;:&quot;green&quot;}]">' + this._escape(severityText) + '</textarea></label>';
         }
         const inputAttrs = type === 'checkbox'
           ? (value !== false ? ' checked' : '')
@@ -366,7 +370,7 @@ class RostyBatteryCardEditor extends HTMLElement {
         return heading + '<label>' + label + '<input data-key="' + key + '" type="' + type + '"' + inputAttrs + '></label>';
       }).join('') +
       '<small>Задай min/max і список зон у JSON: кожен елемент має from, color та необов’язковий label. Зони автоматично простягаються до наступного from, а остання — до max. Якщо severity не задано, працюють стандартні кольорові налаштування. Неон можна вмикати/вимикати окремо.</small></div>';
-    this.shadowRoot.querySelectorAll('input').forEach(input => {
+    this.shadowRoot.querySelectorAll('input, textarea').forEach(input => {
       input.addEventListener('change', event => {
         const key = event.target.dataset.key;
         const type = event.target.type;
