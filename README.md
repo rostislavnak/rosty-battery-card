@@ -37,7 +37,7 @@ text_color: "#ffffff"
 muted_color: "#a8a8b0"
 ```
 
-The visual editor also provides color pickers for these settings. All three gauge zones remain visible at all times: red from 0–30%, yellow from 30–70%, and green from 70–100%. The needle points to the current SOC. Tick marks appear every 5%, with labels at 0%, 30%, 50%, 70% and 100%.
+The visual editor also provides color pickers and scale controls. All three gauge zones remain visible at all times: red from 0–30%, yellow from 30–70%, and green from 70–100%. The needle points to the current SOC. You can set the tick interval and number-label interval independently (1–50%), and show or hide ticks and labels separately. Zone boundaries and endpoints (0%, 30%, 70%, 100%) remain labeled.
 
 Add a second card for another battery by changing the name and entity IDs, for example:
 
@@ -70,6 +70,10 @@ power: sensor.battery_314_power
 | `muted_color` | No | Labels and secondary text color |
 | `needle_color` | No | Current-SOC pointer color |
 | `tick_color` | No | Gauge tick-mark color |
+| `tick_interval` | No | Tick spacing in percentage points (default 5, range 1–50) |
+| `label_interval` | No | Number-label spacing in percentage points (default 10, range 1–50) |
+| `show_ticks` | No | Show or hide gauge tick marks (default true) |
+| `show_labels` | No | Show or hide gauge numbers (default true) |
 | `show_status` | No | Show a small status label |
 
 The card is frontend-only. It reads Home Assistant entities and does not communicate with the BMS directly.
