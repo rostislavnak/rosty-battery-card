@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.5.1';
+const VERSION = '1.5.2';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -161,8 +161,9 @@ class RostyBatteryCard extends HTMLElement {
     if (tickValues[tickValues.length - 1] !== 100) tickValues.push(100);
     const severityPositions = severityBands.map(item => ((item.start - minValue) / rangeValue) * 100);
     severityPositions.forEach(position => tickValues.push(position));
+    const uniqueTickValues = [...new Set(tickValues.map(value => Math.round(value * 100) / 100))].sort((a, b) => a - b);
     const isSeverityPosition = p => severityPositions.some(value => Math.abs(value - p) < 0.001);
-    const tickMarkup = showTicks ? tickValues.map(p => {
+    const tickMarkup = showTicks ? uniqueTickValues.map(p => {
       const major = p % labelInterval === 0 || isSeverityPosition(p) || p === 100;
       const a = pointAt(p, 115), b = pointAt(p, major ? 126 : 121);
       return '<line x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + b.x.toFixed(2) + '" y2="' + b.y.toFixed(2) + '" stroke="' + tickColor + '" stroke-width="' + (major ? 1.8 : 1) + '" stroke-linecap="round" opacity="' + (major ? '0.95' : '0.55') + '"/>';
