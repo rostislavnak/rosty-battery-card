@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.4.1';
+const VERSION = '1.4.2';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -28,6 +28,7 @@ class RostyBatteryCard extends HTMLElement {
       muted_color: '#a8a8b0',
       needle_color: '#ffffff',
       tick_color: '#c7c7ce',
+      neon_glow: 8,
       tick_interval: 5,
       label_interval: 10,
       show_ticks: true,
@@ -95,6 +96,13 @@ class RostyBatteryCard extends HTMLElement {
     const mutedColor = this._validColor(c.muted_color, '#a8a8b0');
     const needleColor = this._validColor(c.needle_color, '#ffffff');
     const tickColor = this._validColor(c.tick_color, '#c7c7ce');
+    const neonGlow = Math.max(0, Math.min(20, Number(c.neon_glow ?? 8) || 0));
+    const zoneGlow = (zoneColor) => neonGlow > 0
+      ? 'filter:drop-shadow(0 0 ' + neonGlow + 'px ' + zoneColor + ') drop-shadow(0 0 ' + (neonGlow * 1.6).toFixed(1) + 'px ' + zoneColor + '88);'
+      : '';
+    const lowZoneColor = this._validColor(c.low_color, '#f05b70');
+    const normalZoneColor = this._validColor(c.normal_color, '#f5c542');
+    const fullZoneColor = this._validColor(c.full_color, '#55c98a');
     const tickInterval = Math.max(1, Math.min(50, Math.round(Number(c.tick_interval) || 5)));
     const labelInterval = Math.max(5, Math.min(50, Math.round(Number(c.label_interval) || 10)));
     const showTicks = c.show_ticks !== false;
@@ -148,9 +156,9 @@ class RostyBatteryCard extends HTMLElement {
       '.gauge{display:block;width:100%;max-width:330px;margin:0 auto -3px;overflow:visible}' +
       '.track{fill:none;stroke:' + trackColor + ';stroke-width:13;stroke-linecap:round}' +
       '.zone{fill:none;stroke-width:13;stroke-linecap:butt}' +
-      '.zone-low{stroke:' + this._validColor(c.low_color, '#f05b70') + '}' +
-      '.zone-normal{stroke:' + this._validColor(c.normal_color, '#f5c542') + '}' +
-      '.zone-full{stroke:' + this._validColor(c.full_color, '#55c98a') + '}' +
+      '.zone-low{stroke:' + lowZoneColor + ';' + zoneGlow(lowZoneColor) + '}' +
+      '.zone-normal{stroke:' + normalZoneColor + ';' + zoneGlow(normalZoneColor) + '}' +
+      '.zone-full{stroke:' + fullZoneColor + ';' + zoneGlow(fullZoneColor) + '}' +
       '.percent{fill:' + textColor + ';font-size:36px;font-weight:650;text-anchor:middle;font-variant-numeric:tabular-nums}' +
       '.caption{fill:' + mutedColor + ';font-size:8px;letter-spacing:2px;text-anchor:middle}' +
       '.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:-1px}' +
@@ -206,6 +214,7 @@ class RostyBatteryCard extends HTMLElement {
       muted_color: '#a8a8b0',
       needle_color: '#ffffff',
       tick_color: '#c7c7ce',
+      neon_glow: 8,
       tick_interval: 5,
       label_interval: 10,
       show_ticks: true,
@@ -267,6 +276,7 @@ class RostyBatteryCardEditor extends HTMLElement {
       ['muted_color', 'Колір підписів', 'color'],
       ['needle_color', 'Колір стрілки', 'color'],
       ['tick_color', 'Колір поділок шкали', 'color'],
+      ['neon_glow', 'Інтенсивність неонової підсвітки (px)', 'number'],
       ['tick_interval', 'Крок поділок (%)', 'number'],
       ['label_interval', 'Крок цифр на шкалі (%)', 'number'],
       ['show_ticks', 'Показувати поділки', 'checkbox'],
@@ -284,22 +294,23 @@ class RostyBatteryCardEditor extends HTMLElement {
       '</style><div class="fields">' +
       fields.map(([key, label, type], index) => {
         const heading = index === 6 ? '<div class="section">Налаштування кольорів</div>' :
-          (index === 16 ? '<div class="section">Налаштування шкали</div>' : '');
+          (index === 16 ? '<div class="section">Неонова підсвітка</div>' :
+          (index === 17 ? '<div class="section">Налаштування шкали</div>' : ''));
         const rawValue = this._config[key];
         const value = rawValue === undefined || rawValue === null ? '' : rawValue;
         const inputAttrs = type === 'checkbox'
           ? (value !== false ? ' checked' : '')
-          : ' value="' + this._escape(value || (type === 'color' ? '#ffffff' : '')) + '"' +
-            (type === 'number' ? ' min="' + (key === 'label_interval' ? '5' : '1') + '" max="50" step="1"' : '');
+          : ' value="' + this._escape(type === 'color' && !value ? '#ffffff' : value) + '"' +
+            (type === 'number' ? ' min="' + (key === 'neon_glow' ? '0' : (key === 'label_interval' ? '5' : '1')) + '" max="' + (key === 'neon_glow' ? '20' : '50') + '" step="1"' : '');
         return heading + '<label>' + label + '<input data-key="' + key + '" type="' + type + '"' + inputAttrs + '></label>';
       }).join('') +
-      '<small>Крок поділок і цифр задається у відсотках. Межі зон 0%, 30%, 70% і 100% залишаються позначеними завжди. Можна окремо вимкнути поділки або цифри.</small></div>';
+      '<small>Неонова підсвітка застосовується окремо до кожної кольорової зони. Вкажи 0, щоб вимкнути її, або 1–20 для налаштування інтенсивності. Крок поділок і цифр задається у відсотках.</small></div>';
     this.shadowRoot.querySelectorAll('input').forEach(input => {
       input.addEventListener('change', event => {
         const key = event.target.dataset.key;
         const type = event.target.type;
         this._config[key] = type === 'checkbox' ? event.target.checked :
-          (type === 'number' ? Math.max(key === 'label_interval' ? 5 : 1, Math.min(50, Math.round(Number(event.target.value) || (key === 'label_interval' ? 10 : 1)))) : event.target.value);
+          (type === 'number' ? Math.max(key === 'neon_glow' ? 0 : (key === 'label_interval' ? 5 : 1), Math.min(key === 'neon_glow' ? 20 : 50, Math.round(Number(event.target.value) || 0))) : event.target.value);
         this.dispatchEvent(new CustomEvent('config-changed', {
           detail: { config: this._config },
           bubbles: true,
