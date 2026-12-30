@@ -1,6 +1,6 @@
 # Rosty Battery Card
 
-A compact dark Home Assistant dashboard card with a semicircular state-of-charge gauge, voltage, current and power. Designed for home battery systems and BMS sensors.
+A compact dark Home Assistant dashboard card with a semicircular state-of-charge gauge, voltage, current, power and optional remaining capacity. Designed for home battery systems and BMS sensors.
 
 ## Installation
 
@@ -19,9 +19,10 @@ soc: sensor.battery_280_soc
 voltage: sensor.battery_280_voltage
 current: sensor.battery_280_current
 power: sensor.battery_280_power
+capacity: sensor.battery_280_remaining_capacity
 ```
 
-`power` is optional. If omitted, the card calculates power as voltage × current. Units are read from the sensor's `unit_of_measurement` attribute; otherwise V, A and W are used. SOC must be a numeric percentage from 0 to 100.
+`power` and `capacity` are optional. If `power` is omitted, the card calculates power as voltage × current. `capacity` displays the remaining battery capacity (for example, in Ah). Units are read from each sensor's `unit_of_measurement` attribute; otherwise V, A, W and Ah are used. SOC must be a numeric percentage from 0 to 100.
 
 Add a second card for another battery by changing the name and entity IDs, for example:
 
@@ -43,6 +44,7 @@ power: sensor.battery_314_power
 | `voltage` | No | Battery voltage sensor |
 | `current` | No | Battery current sensor |
 | `power` | No | Power sensor; calculated from voltage × current when omitted |
+| `capacity` | No | Remaining capacity sensor, for example Ah |
 | `show_status` | No | Show a small status label |
 | `low_color` | No | Arc color at or below 15% SOC |
 | `normal_color` | No | Arc color between 15% and 95% SOC |
