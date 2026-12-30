@@ -24,6 +24,21 @@ capacity: sensor.battery_280_remaining_capacity
 
 `power` and `capacity` are optional. If `power` is omitted, the card calculates power as voltage × current. `capacity` displays the remaining battery capacity (for example, in Ah). Units are read from each sensor's `unit_of_measurement` attribute; otherwise V, A, W and Ah are used. SOC must be a numeric percentage from 0 to 100.
 
+To customize the appearance, add any of these optional hex color values:
+
+```yaml
+low_color: "#f05b70"
+normal_color: "#ec91c2"
+full_color: "#55c98a"
+background_color: "#171719"
+panel_color: "#25252a"
+track_color: "#34343c"
+text_color: "#ffffff"
+muted_color: "#a8a8b0"
+```
+
+The visual editor also provides color pickers for these settings. The arc automatically uses the low color at 15% SOC or less, the normal color between 16% and 94%, and the full color at 95% or more.
+
 Add a second card for another battery by changing the name and entity IDs, for example:
 
 ```yaml
