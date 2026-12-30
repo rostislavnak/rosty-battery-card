@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -81,9 +81,9 @@ class RostyBatteryCard extends HTMLElement {
     const current = currentState ? currentState.value : null;
     const power = powerState ? powerState.value :
       (voltage !== null && current !== null ? voltage * current : null);
-    const color = soc <= 15
+    const color = soc <= 30
       ? this._validColor(c.low_color, '#f05b70')
-      : (soc >= 95 ? this._validColor(c.full_color, '#55c98a') : this._validColor(c.normal_color, '#f5c542'));
+      : (soc >= 70 ? this._validColor(c.full_color, '#55c98a') : this._validColor(c.normal_color, '#f5c542'));
     const backgroundColor = this._validColor(c.background_color, '#171719');
     const panelColor = this._validColor(c.panel_color, '#25252a');
     const trackColor = this._validColor(c.track_color, '#34343c');
@@ -92,7 +92,7 @@ class RostyBatteryCard extends HTMLElement {
     const needleColor = this._validColor(c.needle_color, '#ffffff');
     const tickColor = this._validColor(c.tick_color, '#c7c7ce');
     const status = !socState ? 'Немає даних' :
-      (soc <= 15 ? 'Низький заряд' : (soc >= 95 ? 'Заряджено' : 'У роботі'));
+      (soc <= 30 ? 'Низький заряд' : (soc >= 70 ? 'Високий заряд' : 'У роботі'));
     const cx = 150, cy = 130, radius = 108;
     const pointAt = (percent, r) => {
       const angle = Math.PI * (1 - percent / 100);
@@ -103,11 +103,11 @@ class RostyBatteryCard extends HTMLElement {
       return 'M ' + a.x.toFixed(2) + ' ' + a.y.toFixed(2) + ' A ' + r + ' ' + r + ' 0 0 1 ' + b.x.toFixed(2) + ' ' + b.y.toFixed(2);
     };
     const tickMarkup = Array.from({ length: 21 }, (_, i) => i * 5).map(p => {
-      const major = p % 10 === 0 || p === 15 || p === 95;
+      const major = p % 10 === 0 || p === 30 || p === 70;
       const a = pointAt(p, 115), b = pointAt(p, major ? 126 : 121);
       return '<line x1="' + a.x.toFixed(2) + '" y1="' + a.y.toFixed(2) + '" x2="' + b.x.toFixed(2) + '" y2="' + b.y.toFixed(2) + '" stroke="' + tickColor + '" stroke-width="' + (major ? 1.8 : 1) + '" stroke-linecap="round" opacity="' + (major ? '0.95' : '0.55') + '"/>';
     }).join('');
-    const scaleMarkup = [0, 15, 50, 95, 100].map(p => {
+    const scaleMarkup = [0, 30, 50, 70, 100].map(p => {
       const pt = pointAt(p, 88);
       const y = (p === 0 || p === 100) ? pt.y + 15 : pt.y - 5;
       return '<text x="' + pt.x.toFixed(2) + '" y="' + y.toFixed(2) + '" text-anchor="middle" fill="' + mutedColor + '" font-size="9" font-weight="600">' + p + '</text>';
@@ -153,9 +153,9 @@ class RostyBatteryCard extends HTMLElement {
       (c.show_status ? '<div class="status">' + status + '</div>' : '') + '</div>' +
       '<svg class="gauge" viewBox="0 0 300 202" role="img" aria-label="Спідометр заряду батареї ' + this._format(soc, 1) + ' відсотків">' +
       '<path class="track" d="' + arcPath(0, 100, radius) + '"/>' +
-      '<path class="zone zone-low" d="' + arcPath(0, 15, radius) + '"/>' +
-      '<path class="zone zone-normal" d="' + arcPath(15, 95, radius) + '"/>' +
-      '<path class="zone zone-full" d="' + arcPath(95, 100, radius) + '"/>' +
+      '<path class="zone zone-low" d="' + arcPath(0, 30, radius) + '"/>' +
+      '<path class="zone zone-normal" d="' + arcPath(30, 70, radius) + '"/>' +
+      '<path class="zone zone-full" d="' + arcPath(70, 100, radius) + '"/>' +
       '<g class="ticks">' + tickMarkup + '</g>' +
       '<g class="scale-labels">' + scaleMarkup + '</g>' +
       '<g class="needle">' + needleMarkup + '</g>' +
@@ -236,9 +236,9 @@ class RostyBatteryCardEditor extends HTMLElement {
       ['current', 'Струм', 'text'],
       ['power', 'Потужність (необов’язково)', 'text'],
       ['capacity', 'Залишкова ємність (необов’язково)', 'text'],
-      ['low_color', 'Колір дуги при SOC до 15%', 'color'],
-      ['normal_color', 'Колір дуги при SOC 16–94%', 'color'],
-      ['full_color', 'Колір дуги при SOC від 95%', 'color'],
+      ['low_color', 'Колір червоної зони (0–30%)', 'color'],
+      ['normal_color', 'Колір жовтої зони (30–70%)', 'color'],
+      ['full_color', 'Колір зеленої зони (70–100%)', 'color'],
       ['background_color', 'Колір фону картки', 'color'],
       ['panel_color', 'Колір блоків показників', 'color'],
       ['track_color', 'Колір незаповненої дуги', 'color'],
@@ -262,7 +262,7 @@ class RostyBatteryCardEditor extends HTMLElement {
         const value = this._config[key] || (type === 'color' ? '#ffffff' : '');
         return heading + '<label>' + label + '<input data-key="' + key + '" type="' + type + '" value="' + this._escape(value) + '"></label>';
       }).join('') +
-      '<small>Шкала постійно показує три зони: червона 0–15%, жовта 15–95%, зелена 95–100%. Стрілка вказує поточний заряд. Кольори можна змінювати палітрою.</small></div>';
+      '<small>Шкала постійно показує три зони: червона 0–30%, жовта 30–70%, зелена 70–100%. Стрілка вказує поточний заряд. Кольори можна змінювати палітрою.</small></div>';
     this.shadowRoot.querySelectorAll('input').forEach(input => {
       input.addEventListener('change', event => {
         this._config[event.target.dataset.key] = event.target.value;
