@@ -96,7 +96,7 @@ class RostyBatteryCard extends HTMLElement {
     const needleColor = this._validColor(c.needle_color, '#ffffff');
     const tickColor = this._validColor(c.tick_color, '#c7c7ce');
     const tickInterval = Math.max(1, Math.min(50, Math.round(Number(c.tick_interval) || 5)));
-    const labelInterval = Math.max(1, Math.min(50, Math.round(Number(c.label_interval) || 10)));
+    const labelInterval = Math.max(5, Math.min(50, Math.round(Number(c.label_interval) || 10)));
     const showTicks = c.show_ticks !== false;
     const showLabels = c.show_labels !== false;
     const status = !socState ? 'Немає даних' :
@@ -290,7 +290,7 @@ class RostyBatteryCardEditor extends HTMLElement {
         const inputAttrs = type === 'checkbox'
           ? (value !== false ? ' checked' : '')
           : ' value="' + this._escape(value || (type === 'color' ? '#ffffff' : '')) + '"' +
-            (type === 'number' ? ' min="1" max="50" step="1"' : '');
+            (type === 'number' ? ' min="' + (key === 'label_interval' ? '5' : '1') + '" max="50" step="1"' : '');
         return heading + '<label>' + label + '<input data-key="' + key + '" type="' + type + '"' + inputAttrs + '></label>';
       }).join('') +
       '<small>Крок поділок і цифр задається у відсотках. Межі зон 0%, 30%, 70% і 100% залишаються позначеними завжди. Можна окремо вимкнути поділки або цифри.</small></div>';
@@ -299,7 +299,7 @@ class RostyBatteryCardEditor extends HTMLElement {
         const key = event.target.dataset.key;
         const type = event.target.type;
         this._config[key] = type === 'checkbox' ? event.target.checked :
-          (type === 'number' ? Math.max(1, Math.min(50, Math.round(Number(event.target.value) || 1))) : event.target.value);
+          (type === 'number' ? Math.max(key === 'label_interval' ? 5 : 1, Math.min(50, Math.round(Number(event.target.value) || (key === 'label_interval' ? 10 : 1)))) : event.target.value);
         this.dispatchEvent(new CustomEvent('config-changed', {
           detail: { config: this._config },
           bubbles: true,
