@@ -1,6 +1,6 @@
 # Rosty Battery Card
 
-A compact dark Home Assistant dashboard card with a semicircular state-of-charge gauge, voltage, current, power and optional remaining capacity. Designed for home battery systems and BMS sensors.
+A compact dark Home Assistant dashboard card with a semicircular state-of-charge gauge, voltage, current, power, optional remaining capacity and visual color customization. Designed for home battery systems and BMS sensors.
 
 ## Installation
 
@@ -45,6 +45,14 @@ power: sensor.battery_314_power
 | `current` | No | Battery current sensor |
 | `power` | No | Power sensor; calculated from voltage × current when omitted |
 | `capacity` | No | Remaining capacity sensor, for example Ah |
+| `low_color` | No | Arc color at or below 15% SOC (hex, e.g. `#f05b70`) |
+| `normal_color` | No | Arc color between 15% and 95% SOC |
+| `full_color` | No | Arc color at or above 95% SOC |
+| `background_color` | No | Main card background color |
+| `panel_color` | No | Background color of voltage/current/power panels |
+| `track_color` | No | Unfilled gauge arc color |
+| `text_color` | No | Main text color |
+| `muted_color` | No | Labels and secondary text color |
 | `show_status` | No | Show a small status label |
 | `low_color` | No | Arc color at or below 15% SOC |
 | `normal_color` | No | Arc color between 15% and 95% SOC |
