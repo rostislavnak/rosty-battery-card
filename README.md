@@ -1,6 +1,6 @@
 # Rosty Battery Card
 
-A compact dark Home Assistant dashboard card with a semicircular state-of-charge gauge, voltage, current, power, optional remaining capacity and visual color customization. Designed for home battery systems and BMS sensors.
+A compact dark Home Assistant dashboard card with a speedometer-style state-of-charge gauge, three permanently visible color zones, a moving needle, scale ticks, voltage, current, power and optional remaining capacity.
 
 ## Installation
 
@@ -37,7 +37,7 @@ text_color: "#ffffff"
 muted_color: "#a8a8b0"
 ```
 
-The visual editor also provides color pickers for these settings. The arc automatically uses the low color at 15% SOC or less, the normal color between 16% and 94%, and the full color at 95% or more.
+The visual editor also provides color pickers for these settings. All three gauge zones remain visible at all times: low from 0–15%, normal from 15–95%, and full from 95–100%. The needle points to the current SOC. Tick marks appear every 5%, with labels at 0%, 15%, 50%, 95% and 100%.
 
 Add a second card for another battery by changing the name and entity IDs, for example:
 
@@ -68,9 +68,8 @@ power: sensor.battery_314_power
 | `track_color` | No | Unfilled gauge arc color |
 | `text_color` | No | Main text color |
 | `muted_color` | No | Labels and secondary text color |
+| `needle_color` | No | Current-SOC pointer color |
+| `tick_color` | No | Gauge tick-mark color |
 | `show_status` | No | Show a small status label |
-| `low_color` | No | Arc color at or below 15% SOC |
-| `normal_color` | No | Arc color between 15% and 95% SOC |
-| `full_color` | No | Arc color at or above 95% SOC |
 
 The card is frontend-only. It reads Home Assistant entities and does not communicate with the BMS directly.
