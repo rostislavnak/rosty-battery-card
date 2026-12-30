@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -19,7 +19,7 @@ class RostyBatteryCard extends HTMLElement {
       power: '',
       capacity: '',
       low_color: '#f05b70',
-      normal_color: '#ec91c2',
+      normal_color: '#f5c542',
       full_color: '#55c98a',
       background_color: '#171719',
       panel_color: '#25252a',
@@ -81,7 +81,7 @@ class RostyBatteryCard extends HTMLElement {
       (voltage !== null && current !== null ? voltage * current : null);
     const color = soc <= 15
       ? this._validColor(c.low_color, '#f05b70')
-      : (soc >= 95 ? this._validColor(c.full_color, '#55c98a') : this._validColor(c.normal_color, '#ec91c2'));
+      : (soc >= 95 ? this._validColor(c.full_color, '#55c98a') : this._validColor(c.normal_color, '#f5c542'));
     const backgroundColor = this._validColor(c.background_color, '#171719');
     const panelColor = this._validColor(c.panel_color, '#25252a');
     const trackColor = this._validColor(c.track_color, '#34343c');
@@ -146,7 +146,7 @@ class RostyBatteryCard extends HTMLElement {
       power: 'sensor.battery_280_power',
       capacity: 'sensor.battery_280_remaining_capacity',
       low_color: '#f05b70',
-      normal_color: '#ec91c2',
+      normal_color: '#f5c542',
       full_color: '#55c98a',
       background_color: '#171719',
       panel_color: '#25252a',
@@ -161,7 +161,7 @@ class RostyBatteryCardEditor extends HTMLElement {
   setConfig(config) {
     this._config = {
       low_color: '#f05b70',
-      normal_color: '#ec91c2',
+      normal_color: '#f5c542',
       full_color: '#55c98a',
       background_color: '#171719',
       panel_color: '#25252a',
