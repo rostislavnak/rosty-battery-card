@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -56,7 +56,7 @@ class RostyBatteryCard extends HTMLElement {
   }
 
   get hass() { return this._hass; }
-  getCardSize() { return 3; }
+  getCardSize() { return 5; }
 
   _state(entity) {
     if (!entity || !this._hass || !this._hass.states[entity]) return null;
@@ -223,24 +223,26 @@ class RostyBatteryCard extends HTMLElement {
     this.shadowRoot.innerHTML =
       '<style>' +
       ':host{display:block;color:' + textColor + '}' +
-      'ha-card{box-sizing:border-box;overflow:hidden;padding:16px 17px 15px;border-radius:20px;background:' + backgroundColor + ';color:' + textColor + '}' +
-      '.head{display:flex;align-items:center;justify-content:space-between;gap:10px}' +
-      '.name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:650;letter-spacing:.09em;text-transform:uppercase}' +
+      'ha-card{box-sizing:border-box;overflow:hidden;position:relative;padding:20px 20px 16px;border-radius:24px;border:1px solid #173449;background:linear-gradient(145deg,#07131d 0%, ' + backgroundColor + ' 55%, #03080d 100%);color:' + textColor + ';box-shadow:0 0 0 1px #0b1e2b,0 12px 34px #0008}' +
+      '.head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;margin-bottom:4px}' +
+      '.title-wrap{display:flex;align-items:center;gap:13px;min-width:0}' +
+      '.battery-symbol{width:42px;height:56px;flex:none;filter:drop-shadow(0 0 5px #4cff85) drop-shadow(0 0 12px #4cff8588)}' +
+      '.name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(20px,4vw,29px);font-weight:650;letter-spacing:.01em;text-transform:none}' +
       '.status{flex:none;border:1px solid ' + color + '66;border-radius:30px;padding:4px 8px;color:' + color + ';font-size:10px;letter-spacing:.06em}' +
-      '.state-badge{display:flex;align-items:center;gap:7px;flex:none;border-radius:30px;padding:6px 11px;font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap}' +
-      '.state-badge .state-icon{font-size:16px;line-height:1}' +
+      '.state-badge{display:flex;align-items:center;gap:8px;flex:none;border-radius:30px;padding:8px 15px;font-size:clamp(12px,2.2vw,16px);font-weight:750;letter-spacing:.01em;white-space:nowrap}' +
+      '.state-badge .state-icon{font-size:21px;line-height:1}' +
       '.state-badge.charging{color:#8dffb6;background:#06351d;border:1px solid #168c49;box-shadow:0 0 12px #16d76566;animation:badgePulse 1.8s ease-in-out infinite}' +
       '.state-badge.discharging{color:#8be3ff;background:#062b3d;border:1px solid #087db2;box-shadow:0 0 12px #12b8ff66;animation:badgePulse 2s ease-in-out infinite}' +
       '.state-badge.idle{color:' + mutedColor + ';background:' + panelColor + ';border:1px solid ' + trackColor + '}' +
-      '.gauge{display:block;width:100%;max-width:330px;margin:0 auto -3px;overflow:visible}' +
+      '.gauge{display:block;width:100%;max-width:430px;margin:5px auto -1px;overflow:visible}' +
       '.track{fill:none;stroke:' + trackColor + ';stroke-width:13;stroke-linecap:round}' +
       '.zone{fill:none;stroke-width:13;stroke-linecap:butt}' +
       '.zone{stroke-width:13;stroke-linecap:butt;fill:none}' +
       '.flow-particle{fill:none;stroke-width:17;stroke-linecap:round;stroke-dasharray:8 92;opacity:.96;filter:drop-shadow(0 0 5px currentColor) drop-shadow(0 0 12px currentColor);animation:flowTravel 2.8s linear infinite,flowBreathe 1.6s ease-in-out infinite;pointer-events:none}' +
       '.flow-particle.discharging{animation:flowTravelReverse 2.8s linear infinite,flowBreathe 1.6s ease-in-out infinite}' +
-      '.energy-wave{height:20px;margin:7px 4px 0;opacity:.9}' +
+      '.energy-wave{height:28px;margin:10px 7px 0;opacity:.95}' +
       '.energy-wave svg{width:100%;height:100%;overflow:visible}' +
-      '.energy-wave path{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:8 12;animation:waveDash 1.8s linear infinite}' +
+      '.energy-wave path{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:12 14;animation:waveDash 1.8s linear infinite}' +
       '.energy-wave.charging path{stroke:#39ed76;filter:drop-shadow(0 0 4px #39ed76) drop-shadow(0 0 9px #39ed76)}' +
       '.energy-wave.discharging path{stroke:#12b8ff;filter:drop-shadow(0 0 4px #12b8ff) drop-shadow(0 0 9px #12b8ff)}' +
       '@keyframes flowTravel{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}' +
@@ -248,18 +250,27 @@ class RostyBatteryCard extends HTMLElement {
       '@keyframes flowBreathe{0%,100%{opacity:.5}50%{opacity:1}}' +
       '@keyframes badgePulse{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.22)}}' +
       '@keyframes waveDash{from{stroke-dashoffset:0}to{stroke-dashoffset:-40}}' +
-      '.percent{fill:' + textColor + ';font-size:36px;font-weight:650;text-anchor:middle;font-variant-numeric:tabular-nums}' +
-      '.caption{fill:' + mutedColor + ';font-size:8px;letter-spacing:2px;text-anchor:middle}' +
-      '.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:-1px}' +
-      '.metric,.power{min-width:0;border-radius:12px;background:' + panelColor + ';text-align:center}' +
-      '.metric{padding:10px 7px 9px}.label{margin-bottom:5px;color:' + mutedColor + ';font-size:9px;letter-spacing:1.05px}' +
-      '.value{overflow:hidden;color:' + textColor + ';font-size:clamp(16px,5vw,23px);font-weight:550;white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}' +
-      '.power{margin-top:9px;padding:9px}.power .label{margin-bottom:2px}.power .value{font-size:26px}' +
-      '.capacity{margin-top:8px;color:' + mutedColor + ';text-align:center;font-size:11px;letter-spacing:.02em}.capacity strong{color:' + textColor + ';font-weight:600;font-variant-numeric:tabular-nums}' +
+      '.percent{fill:' + textColor + ';font-size:43px;font-weight:750;text-anchor:middle;font-variant-numeric:tabular-nums}' +
+      '.caption{fill:' + mutedColor + ';font-size:9px;letter-spacing:2.2px;text-anchor:middle}' +
+      '.metrics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:9px}' +
+      '.metric-tile{box-sizing:border-box;min-width:0;min-height:86px;border-radius:18px;border:1px solid #172f40;background:linear-gradient(145deg,#0a1722 0%, ' + panelColor + ' 100%);padding:11px 13px;display:flex;align-items:center;gap:11px;text-align:left;box-shadow:inset 0 1px 0 #ffffff08}' +
+      '.metric-icon{width:35px;height:35px;flex:none;display:grid;place-items:center;color:#69dcff;filter:drop-shadow(0 0 5px #42cfff88)}' +
+      '.metric-icon svg{width:31px;height:31px;display:block;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}' +
+      '.metric-info{min-width:0;display:flex;flex-direction:column;gap:4px}' +
+      '.metric-label{color:#aebdcb;font-size:clamp(10px,1.7vw,13px);letter-spacing:.02em}' +
+      '.metric-value{color:' + textColor + ';font-size:clamp(17px,3vw,25px);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}' +
+      '.metric-tile.current.charging .metric-value,.metric-tile.power.charging .metric-value{color:#69f18b;text-shadow:0 0 9px #39ed7666}' +
+      '.metric-tile.current.discharging .metric-value,.metric-tile.power.discharging .metric-value{color:#55d7ff;text-shadow:0 0 9px #12b8ff66}' +
+      '.metric-tile.current.charging .metric-icon,.metric-tile.power.charging .metric-icon{color:#69f18b;filter:drop-shadow(0 0 6px #39ed76aa)}' +
+      '.metric-tile.current.discharging .metric-icon,.metric-tile.power.discharging .metric-icon{color:#55d7ff;filter:drop-shadow(0 0 6px #12b8ffaa)}' +
+      '.metric-tile.capacity .metric-icon{color:#70caff}' +
+      '@media(max-width:420px){.metric-tile{min-height:76px;padding:9px;gap:7px}.metric-icon{width:27px;height:27px}.metric-icon svg{width:25px;height:25px}.metric-value{font-size:clamp(15px,4.4vw,20px)}}'
       '@media(prefers-reduced-motion:reduce){.zone{transition:none}.flow-particle,.energy-wave path,.state-badge{animation:none!important}.flow-particle{opacity:.8}}' +
       '</style>' +
       '<ha-card class="' + (activeFlow ? 'is-' + flowState : 'is-idle') + '">' +
-      '<div class="head"><div class="name">' + this._escape(c.name) + '</div>' +
+      '<div class="head"><div class="title-wrap">' +
+      '<svg class="battery-symbol" viewBox="0 0 48 64" aria-hidden="true"><rect x="12" y="8" width="24" height="49" rx="5" fill="none" stroke="#7cff9e" stroke-width="4"/><path d="M19 4h10v5H19z" fill="#7cff9e"/><path d="M27 17 18 34h8l-3 13 10-19h-8z" fill="#7cff9e" stroke="none"/></svg>' +
+      '<div class="name">' + this._escape(c.name) + '</div></div>' +
       flowStatusMarkup + '</div>' +
       '<svg class="gauge" viewBox="0 0 300 202" role="img" aria-label="Спідометр заряду батареї ' + this._format(soc, 1) + ' відсотків">' +
       '<path class="track" d="' + arcPath(0, 100, radius) + '"/>' +
@@ -270,13 +281,12 @@ class RostyBatteryCard extends HTMLElement {
       '<g class="needle">' + needleMarkup + '</g>' +
       '<text class="percent" x="150" y="177">' + (socState ? this._format(rawSoc, 1) + '%' : '—') + '</text>' +
       '<text class="caption" x="150" y="193">STATE OF CHARGE</text></svg>' +
-      '<div class="metrics">' +
-      '<div class="metric"><div class="label">НАПРУГА</div><div class="value">' + unitValue(voltage, voltageState ? voltageState.unit || 'V' : 'V', 2) + '</div></div>' +
-      '<div class="metric"><div class="label">СТРУМ</div><div class="value">' + unitValue(current, currentState ? currentState.unit || 'A' : 'A', 2) + '</div></div>' +
-      '</div><div class="power"><div class="label">ПОТОЧНА ПОТУЖНІСТЬ</div><div class="value">' +
-      unitValue(power, powerState ? powerState.unit || 'W' : 'W', 0) +
-      '</div></div>' +
-      (capacityState ? '<div class="capacity">ЗАЛИШКОВА ЄМНІСТЬ: <strong>' + unitValue(capacityState.value, capacityState.unit || 'Ah', 1) + '</strong></div>' : '') +
+      '<div class="metrics-grid">' +
+      '<div class="metric-tile voltage"><div class="metric-icon"><svg viewBox="0 0 32 32"><rect x="9" y="5" width="14" height="23" rx="2"/><path d="M13 3h6M12 10h8M12 15h8M12 20h8"/></svg></div><div class="metric-info"><div class="metric-label">Напруга</div><div class="metric-value">' + unitValue(voltage, voltageState ? voltageState.unit || 'V' : 'V', 2) + '</div></div></div>' +
+      '<div class="metric-tile current ' + flowState + '"><div class="metric-icon"><svg viewBox="0 0 32 32"><path d="M5 16h20M19 9l7 7-7 7"/><path d="M8 10H5a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h3"/></svg></div><div class="metric-info"><div class="metric-label">Струм</div><div class="metric-value">' + unitValue(current, currentState ? currentState.unit || 'A' : 'A', 2) + '</div></div></div>' +
+      '<div class="metric-tile power ' + flowState + '"><div class="metric-icon"><svg viewBox="0 0 32 32"><path d="M18 2 7 18h8l-1 12 12-18h-8z" fill="currentColor" stroke="none"/></svg></div><div class="metric-info"><div class="metric-label">Потужність</div><div class="metric-value">' + unitValue(power, powerState ? powerState.unit || 'W' : 'W', 0) + '</div></div></div>' +
+      '<div class="metric-tile capacity"><div class="metric-icon"><svg viewBox="0 0 32 32"><ellipse cx="16" cy="7" rx="11" ry="4"/><path d="M5 7v8c0 2 5 4 11 4s11-2 11-4V7M5 15v9c0 2 5 4 11 4s11-2 11-4v-9"/></svg></div><div class="metric-info"><div class="metric-label">Ємність</div><div class="metric-value">' + unitValue(capacityState ? capacityState.value : null, capacityState ? capacityState.unit || 'Ah' : 'Ah', 1) + '</div></div></div>' +
+      '</div>' +
       waveMarkup +
       '</ha-card>';
   }
