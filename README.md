@@ -1,6 +1,6 @@
 # Rosty Battery Card
 
-A compact dark Home Assistant dashboard card with a configurable needle gauge, severity color bands, neon glow, scale ticks, voltage, current, power and optional remaining capacity.
+A neon BMS dashboard card for Home Assistant, with a large needle gauge, animated charging/discharging states, a four-tile metric grid, and customizable severity bands.
 
 ## Installation
 
@@ -118,5 +118,13 @@ The visual editor provides searchable Home Assistant sensor pickers for SOC, vol
 | `charging_color` | No | Animated charging color (default green) |
 | `discharging_color` | No | Animated discharging color (default cyan-blue) |
 | `show_status` | No | Show a small status label |
+
+## Dashboard layout (v1.7.0)
+
+The card uses the neon BMS dashboard layout: battery icon and status badge in the header, a large speedometer gauge, four metric tiles in a 2×2 grid (voltage, current, power and remaining capacity), and an animated energy waveform while charging or discharging.
+
+For two batteries, add two separate cards to the same dashboard view and set each card's `name` and entity IDs to the corresponding BMS.
+
+The charging/discharging badge and motion effects use the configured current sensor and `charging_direction`. The animated waveform is hidden when current is idle or below `current_threshold`.
 
 The card is frontend-only. It reads Home Assistant entities and does not communicate with the BMS directly.
