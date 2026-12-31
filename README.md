@@ -75,7 +75,7 @@ show_ticks: true
 show_labels: true
 ```
 
-The visual editor provides color pickers, minimum/maximum scale fields, a severity JSON editor, a neon glow on/off switch, and scale controls. For the severity editor, paste a JSON array (not YAML); the same bands can also be written as a YAML `severity:` list in the card configuration. When `severity` is not provided, the legacy low/normal/full colors are used as three default bands (0–30%, 30–70%, 70–100%). Neon glow is enabled by default; set `neon_glow_enabled: false` to disable it, or adjust `neon_glow` from 0 to 20 px. Tick and number-label spacing can be configured independently.
+The visual editor provides searchable Home Assistant sensor pickers for SOC, voltage, current, power and capacity. The editor keeps its controls in place during Home Assistant state updates, so typing, choosing colors and searching for entities are not interrupted. It also provides color pickers, minimum/maximum scale fields, a severity JSON editor, a neon glow on/off switch, and scale controls. For the severity editor, paste a JSON array (not YAML); the same bands can also be written as a YAML `severity:` list in the card configuration. When `severity` is not provided, the legacy low/normal/full colors are used as three default bands (0–30%, 30–70%, 70–100%). Neon glow is enabled by default; set `neon_glow_enabled: false` to disable it, or adjust `neon_glow` from 0 to 20 px. Tick and number-label spacing can be configured independently.
 
 ## Options
 
