@@ -119,12 +119,17 @@ The visual editor provides searchable Home Assistant sensor pickers for SOC, vol
 | `discharging_color` | No | Animated discharging color (default cyan-blue) |
 | `show_status` | No | Show a small status label |
 
-## Dashboard layout (v1.7.0)
+## Neon BMS dashboard layout (v1.7.1)
 
-The card uses the neon BMS dashboard layout: battery icon and status badge in the header, a large speedometer gauge, four metric tiles in a 2×2 grid (voltage, current, power and remaining capacity), and an animated energy waveform while charging or discharging.
+The card follows the supplied neon dashboard reference as a **single adaptive card**. The layout includes a battery icon and state badge in the header, a large needle gauge, four metric tiles in a 2×2 grid (voltage, current, power and remaining capacity), and an animated energy waveform.
+
+The card automatically switches its visual state:
+- **Charging:** green status badge, green accents on current and power, a moving green light pulse along the gauge, and a green animated waveform.
+- **Discharging:** cyan-blue status badge, cyan-blue accents on current and power, a reverse-moving blue light pulse along the gauge, and a blue animated waveform.
+- **Idle:** no moving pulse or waveform; the SOC gauge and metric tiles remain visible.
+
+The SOC scale and severity zones do not change when the flow state changes. The card needs a configured `current` sensor to detect the direction. By default positive current means charging and negative current means discharging; set `charging_direction: negative` for BMS devices that use the opposite sign. The `current_threshold` option avoids flicker around zero. Animation phase is kept continuous when Home Assistant refreshes entity states, and reduced-motion accessibility preferences are respected.
 
 For two batteries, add two separate cards to the same dashboard view and set each card's `name` and entity IDs to the corresponding BMS.
-
-The charging/discharging badge and motion effects use the configured current sensor and `charging_direction`. The animated waveform is hidden when current is idle or below `current_threshold`.
 
 The card is frontend-only. It reads Home Assistant entities and does not communicate with the BMS directly.
