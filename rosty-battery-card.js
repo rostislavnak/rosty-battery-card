@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.5.3';
+const VERSION = '1.6.0';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -22,6 +22,11 @@ class RostyBatteryCard extends HTMLElement {
       voltage: '',
       current: '',
       power: '',
+      flow_animation_enabled: true,
+      charging_direction: 'positive',
+      current_threshold: 0.5,
+      charging_color: '#39ed76',
+      discharging_color: '#12b8ff',
       capacity: '',
       low_color: '#f05b70',
       normal_color: '#f5c542',
@@ -103,6 +108,16 @@ class RostyBatteryCard extends HTMLElement {
     const current = currentState ? currentState.value : null;
     const power = powerState ? powerState.value :
       (voltage !== null && current !== null ? voltage * current : null);
+    const chargingDirection = String(c.charging_direction || 'positive').toLowerCase() === 'negative' ? -1 : 1;
+    const currentThreshold = Math.max(0, Number(c.current_threshold ?? 0.5) || 0);
+    const directedCurrent = current === null ? null : current * chargingDirection;
+    const flowAnimationEnabled = c.flow_animation_enabled !== false;
+    const flowState = !flowAnimationEnabled || directedCurrent === null ? 'idle' :
+      (directedCurrent > currentThreshold ? 'charging' : (directedCurrent < -currentThreshold ? 'discharging' : 'idle'));
+    const flowColor = flowState === 'charging'
+      ? this._validColor(c.charging_color, '#39ed76')
+      : this._validColor(c.discharging_color, '#12b8ff');
+    const flowLabel = flowState === 'charging' ? 'Заряджання' : (flowState === 'discharging' ? 'Розряджання' : 'Очікування');
     const defaultSeverity = [
       { from: minValue, color: c.low_color || '#f05b70', label: 'Low' },
       { from: minValue + rangeValue * 0.3, color: c.normal_color || '#f5c542', label: 'Normal' },
@@ -194,6 +209,16 @@ class RostyBatteryCard extends HTMLElement {
     const unitValue = (value, unit, digits) => value === null
       ? '—'
       : this._format(value, digits) + ' ' + this._escape(unit);
+    const activeFlow = flowState !== 'idle';
+    const flowStatusMarkup = activeFlow || c.show_status
+      ? '<div class="state-badge ' + flowState + '"><span class="state-icon">' + (flowState === 'charging' ? 'ϟ' : (flowState === 'discharging' ? '↓' : '•')) + '</span>' + flowLabel + '</div>'
+      : '';
+    const flowMarkup = activeFlow
+      ? '<path class="flow-particle ' + flowState + '" d="' + arcPath(0, 100, radius) + '" pathLength="100" style="stroke:' + flowColor + '"/>'
+      : '';
+    const waveMarkup = activeFlow
+      ? '<div class="energy-wave ' + flowState + '"><svg viewBox="0 0 300 28" preserveAspectRatio="none" aria-hidden="true"><path d="M4 19 C22 18 28 11 45 13 S68 22 86 16 S111 5 130 11 S155 22 174 15 S200 7 218 12 S245 22 262 15 S283 10 296 12"/></svg></div>'
+      : '';
 
     this.shadowRoot.innerHTML =
       '<style>' +
@@ -202,10 +227,27 @@ class RostyBatteryCard extends HTMLElement {
       '.head{display:flex;align-items:center;justify-content:space-between;gap:10px}' +
       '.name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:650;letter-spacing:.09em;text-transform:uppercase}' +
       '.status{flex:none;border:1px solid ' + color + '66;border-radius:30px;padding:4px 8px;color:' + color + ';font-size:10px;letter-spacing:.06em}' +
+      '.state-badge{display:flex;align-items:center;gap:7px;flex:none;border-radius:30px;padding:6px 11px;font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap}' +
+      '.state-badge .state-icon{font-size:16px;line-height:1}' +
+      '.state-badge.charging{color:#8dffb6;background:#06351d;border:1px solid #168c49;box-shadow:0 0 12px #16d76566;animation:badgePulse 1.8s ease-in-out infinite}' +
+      '.state-badge.discharging{color:#8be3ff;background:#062b3d;border:1px solid #087db2;box-shadow:0 0 12px #12b8ff66;animation:badgePulse 2s ease-in-out infinite}' +
+      '.state-badge.idle{color:' + mutedColor + ';background:' + panelColor + ';border:1px solid ' + trackColor + '}' +
       '.gauge{display:block;width:100%;max-width:330px;margin:0 auto -3px;overflow:visible}' +
       '.track{fill:none;stroke:' + trackColor + ';stroke-width:13;stroke-linecap:round}' +
       '.zone{fill:none;stroke-width:13;stroke-linecap:butt}' +
       '.zone{stroke-width:13;stroke-linecap:butt;fill:none}' +
+      '.flow-particle{fill:none;stroke-width:17;stroke-linecap:round;stroke-dasharray:8 92;opacity:.96;filter:drop-shadow(0 0 5px currentColor) drop-shadow(0 0 12px currentColor);animation:flowTravel 2.8s linear infinite,flowBreathe 1.6s ease-in-out infinite;pointer-events:none}' +
+      '.flow-particle.discharging{animation:flowTravelReverse 2.8s linear infinite,flowBreathe 1.6s ease-in-out infinite}' +
+      '.energy-wave{height:20px;margin:7px 4px 0;opacity:.9}' +
+      '.energy-wave svg{width:100%;height:100%;overflow:visible}' +
+      '.energy-wave path{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:8 12;animation:waveDash 1.8s linear infinite}' +
+      '.energy-wave.charging path{stroke:#39ed76;filter:drop-shadow(0 0 4px #39ed76) drop-shadow(0 0 9px #39ed76)}' +
+      '.energy-wave.discharging path{stroke:#12b8ff;filter:drop-shadow(0 0 4px #12b8ff) drop-shadow(0 0 9px #12b8ff)}' +
+      '@keyframes flowTravel{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}' +
+      '@keyframes flowTravelReverse{from{stroke-dashoffset:-100}to{stroke-dashoffset:0}}' +
+      '@keyframes flowBreathe{0%,100%{opacity:.5}50%{opacity:1}}' +
+      '@keyframes badgePulse{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.22)}}' +
+      '@keyframes waveDash{from{stroke-dashoffset:0}to{stroke-dashoffset:-40}}' +
       '.percent{fill:' + textColor + ';font-size:36px;font-weight:650;text-anchor:middle;font-variant-numeric:tabular-nums}' +
       '.caption{fill:' + mutedColor + ';font-size:8px;letter-spacing:2px;text-anchor:middle}' +
       '.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:-1px}' +
@@ -214,14 +256,15 @@ class RostyBatteryCard extends HTMLElement {
       '.value{overflow:hidden;color:' + textColor + ';font-size:clamp(16px,5vw,23px);font-weight:550;white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}' +
       '.power{margin-top:9px;padding:9px}.power .label{margin-bottom:2px}.power .value{font-size:26px}' +
       '.capacity{margin-top:8px;color:' + mutedColor + ';text-align:center;font-size:11px;letter-spacing:.02em}.capacity strong{color:' + textColor + ';font-weight:600;font-variant-numeric:tabular-nums}' +
-      '@media(prefers-reduced-motion:reduce){.zone{transition:none}}' +
+      '@media(prefers-reduced-motion:reduce){.zone{transition:none}.flow-particle,.energy-wave path,.state-badge{animation:none!important}.flow-particle{opacity:.8}}' +
       '</style>' +
-      '<ha-card>' +
+      '<ha-card class="' + (activeFlow ? 'is-' + flowState : 'is-idle') + '">' +
       '<div class="head"><div class="name">' + this._escape(c.name) + '</div>' +
-      (c.show_status ? '<div class="status">' + status + '</div>' : '') + '</div>' +
+      flowStatusMarkup + '</div>' +
       '<svg class="gauge" viewBox="0 0 300 202" role="img" aria-label="Спідометр заряду батареї ' + this._format(soc, 1) + ' відсотків">' +
       '<path class="track" d="' + arcPath(0, 100, radius) + '"/>' +
       zoneMarkup +
+      flowMarkup +
       '<g class="ticks">' + tickMarkup + '</g>' +
       '<g class="scale-labels">' + scaleMarkup + '</g>' +
       '<g class="needle">' + needleMarkup + '</g>' +
@@ -234,6 +277,7 @@ class RostyBatteryCard extends HTMLElement {
       unitValue(power, powerState ? powerState.unit || 'W' : 'W', 0) +
       '</div></div>' +
       (capacityState ? '<div class="capacity">ЗАЛИШКОВА ЄМНІСТЬ: <strong>' + unitValue(capacityState.value, capacityState.unit || 'Ah', 1) + '</strong></div>' : '') +
+      waveMarkup +
       '</ha-card>';
   }
 
@@ -251,6 +295,11 @@ class RostyBatteryCard extends HTMLElement {
       voltage: 'sensor.battery_280_voltage',
       current: 'sensor.battery_280_current',
       power: 'sensor.battery_280_power',
+      flow_animation_enabled: true,
+      charging_direction: 'positive',
+      current_threshold: 0.5,
+      charging_color: '#39ed76',
+      discharging_color: '#12b8ff',
       capacity: 'sensor.battery_280_remaining_capacity',
       low_color: '#f05b70',
       normal_color: '#f5c542',
@@ -291,6 +340,11 @@ class RostyBatteryCardEditor extends HTMLElement {
       muted_color: '#a8a8b0',
       needle_color: '#ffffff',
       tick_color: '#c7c7ce',
+      flow_animation_enabled: true,
+      charging_direction: 'positive',
+      current_threshold: 0.5,
+      charging_color: '#39ed76',
+      discharging_color: '#12b8ff',
       neon_glow_enabled: true,
       neon_glow: 8,
       tick_interval: 5,
@@ -370,6 +424,11 @@ class RostyBatteryCardEditor extends HTMLElement {
       ['voltage', 'Напруга', 'entity'],
       ['current', 'Струм', 'entity'],
       ['power', 'Потужність (необов’язково)', 'entity'],
+      ['flow_animation_enabled', 'Увімкнути анімацію заряджання/розряджання', 'checkbox'],
+      ['charging_direction', 'Заряджання при струмі', 'select'],
+      ['current_threshold', 'Поріг визначення струму (A)', 'number'],
+      ['charging_color', 'Колір анімації заряджання', 'color'],
+      ['discharging_color', 'Колір анімації розряджання', 'color'],
       ['capacity', 'Залишкова ємність (необов’язково)', 'entity'],
       ['style', 'Стиль шкали (needle)', 'text'],
       ['min', 'Мінімум шкали', 'number'],
@@ -403,6 +462,7 @@ class RostyBatteryCardEditor extends HTMLElement {
       'input[type=color]{height:42px;padding:4px;cursor:pointer}' +
       'input[type=checkbox]{width:18px;height:18px;padding:0;align-self:flex-start;accent-color:#f5c542;cursor:pointer}' +
       'ha-entity-picker{display:block;width:100%;--ha-generic-picker-width:min(420px, 80vw)}' +
+      'select{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)}' +
       '.section{grid-column:1/-1;margin-top:5px;padding-top:9px;border-top:1px solid var(--divider-color);font-weight:600;color:var(--primary-text-color)}' +
       'small{grid-column:1/-1;color:var(--secondary-text-color);line-height:1.4}' +
       '@media(max-width:560px){.fields{grid-template-columns:1fr}}' +
@@ -417,6 +477,13 @@ class RostyBatteryCardEditor extends HTMLElement {
 
         if (type === 'entity') {
           return heading + '<div class="entity-field" data-entity-key="' + key + '"></div>';
+        }
+        if (type === 'select') {
+          const selected = value || 'positive';
+          return heading + '<label>' + label + '<select data-key="' + key + '">' +
+            '<option value="positive"' + (selected === 'positive' ? ' selected' : '') + '>Позитивний струм (+A)</option>' +
+            '<option value="negative"' + (selected === 'negative' ? ' selected' : '') + '>Негативний струм (-A)</option>' +
+            '</select></label>';
         }
         if (type === 'textarea') {
           const severityText = Array.isArray(this._config.severity)
@@ -438,7 +505,7 @@ class RostyBatteryCardEditor extends HTMLElement {
         return heading + '<label>' + label +
           '<input data-key="' + key + '" type="' + type + '"' + inputAttrs + '></label>';
       }).join('') +
-      '<small>Сенсори вибираються через пошук у списку Home Assistant. Редактор не закриватиме список і не перериватиме вибір через оновлення станів. Неонову підсвітку можна вмикати та вимикати окремо.</small>' +
+      '<small>Анімація автоматично визначає заряджання та розряджання за знаком струму. За замовчуванням позитивний струм означає заряджання; поріг допомагає уникнути мерехтіння біля нуля.</small>' +
       '</div>';
 
     // Replace each entity placeholder with Home Assistant's searchable entity picker.
@@ -465,7 +532,7 @@ class RostyBatteryCardEditor extends HTMLElement {
       container.replaceChildren(picker);
     });
 
-    this.shadowRoot.querySelectorAll('input, textarea').forEach(input => {
+    this.shadowRoot.querySelectorAll('input, textarea, select').forEach(input => {
       input.addEventListener('change', event => {
         const key = event.target.dataset.key;
         const type = event.target.type;
