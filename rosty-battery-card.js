@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.7.1';
+const VERSION = '1.7.2';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -259,19 +259,21 @@ class RostyBatteryCard extends HTMLElement {
       '@keyframes waveDash{from{stroke-dashoffset:0}to{stroke-dashoffset:-40}}' +
       '.percent{fill:' + textColor + ';font-size:43px;font-weight:750;text-anchor:middle;font-variant-numeric:tabular-nums}' +
       '.caption{fill:' + mutedColor + ';font-size:9px;letter-spacing:2.2px;text-anchor:middle}' +
-      '.metrics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:9px}' +
-      '.metric-tile{box-sizing:border-box;min-width:0;min-height:86px;border-radius:18px;border:1px solid #172f40;background:linear-gradient(145deg,#0a1722 0%, ' + panelColor + ' 100%);padding:11px 13px;display:flex;align-items:center;gap:11px;text-align:left;box-shadow:inset 0 1px 0 #ffffff08}' +
-      '.metric-icon{width:35px;height:35px;flex:none;display:grid;place-items:center;color:#69dcff;filter:drop-shadow(0 0 5px #42cfff88)}' +
-      '.metric-icon svg{width:31px;height:31px;display:block;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}' +
-      '.metric-info{min-width:0;display:flex;flex-direction:column;gap:4px}' +
+      '.metrics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:9px;container-type:inline-size}' +
+      '.metric-tile{box-sizing:border-box;min-width:0;min-height:82px;border-radius:18px;border:1px solid #172f40;background:linear-gradient(145deg,#0a1722 0%, ' + panelColor + ' 100%);padding:9px 10px;display:flex;align-items:center;gap:8px;text-align:left;box-shadow:inset 0 1px 0 #ffffff08}' +
+      '.metric-icon{width:28px;height:28px;flex:none;display:grid;place-items:center;color:#69dcff;filter:drop-shadow(0 0 5px #42cfff88)}' +
+      '.metric-icon svg{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}' +
+      '.metric-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}' +
       '.metric-label{color:#aebdcb;font-size:clamp(10px,1.7vw,13px);letter-spacing:.02em}' +
-      '.metric-value{color:' + textColor + ';font-size:clamp(17px,3vw,25px);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}' +
+      '.metric-value{color:' + textColor + ';font-size:clamp(12px,2vw,20px);font-weight:650;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:clip;font-variant-numeric:tabular-nums}' +
+      '@supports (font-size:1cqw){.metric-value{font-size:clamp(12px,4.6cqw,20px)}}' +
       '.metric-tile.current.charging .metric-value,.metric-tile.power.charging .metric-value{color:#69f18b;text-shadow:0 0 9px #39ed7666}' +
       '.metric-tile.current.discharging .metric-value,.metric-tile.power.discharging .metric-value{color:#55d7ff;text-shadow:0 0 9px #12b8ff66}' +
       '.metric-tile.current.charging .metric-icon,.metric-tile.power.charging .metric-icon{color:#69f18b;filter:drop-shadow(0 0 6px #39ed76aa)}' +
       '.metric-tile.current.discharging .metric-icon,.metric-tile.power.discharging .metric-icon{color:#55d7ff;filter:drop-shadow(0 0 6px #12b8ffaa)}' +
       '.metric-tile.capacity .metric-icon{color:#70caff}' +
-      '@media(max-width:420px){.metric-tile{min-height:76px;padding:9px;gap:7px}.metric-icon{width:27px;height:27px}.metric-icon svg{width:25px;height:25px}.metric-value{font-size:clamp(15px,4.4vw,20px)}}' +
+      '@media(max-width:420px){.metric-tile{min-height:74px;padding:8px;gap:6px}.metric-icon{width:24px;height:24px}.metric-icon svg{width:23px;height:23px}.metric-value{font-size:clamp(12px,3.8vw,16px)}}' +
+      '@supports (font-size:1cqw){@media(max-width:420px){.metric-value{font-size:clamp(11px,4.2cqw,16px)}}}' +
       '@media(prefers-reduced-motion:reduce){.zone{transition:none}.flow-particle,.energy-wave path,.state-badge{animation:none!important}.flow-particle{opacity:.8}}' +
       '</style>' +
       '<ha-card class="' + (activeFlow ? 'is-' + flowState : 'is-idle') + '">' +
