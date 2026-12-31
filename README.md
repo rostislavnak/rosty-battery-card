@@ -119,7 +119,9 @@ The visual editor provides searchable Home Assistant sensor pickers for SOC, vol
 | `discharging_color` | No | Animated discharging color (default cyan-blue) |
 | `show_status` | No | Show a small status label |
 
-## Neon BMS dashboard layout (v1.7.4)
+## Neon BMS dashboard layout (v1.7.5)
+
+In v1.7.5, fixed a runtime initialization error in the animation phase values that could prevent the card preview from rendering. The phase values are now initialized before the battery icon and status badge use them.
 
 In v1.7.4, the battery icon in the header pulses and changes color by flow state (green while charging, cyan-blue while discharging). The speedometer itself never takes on the charging/discharging accent color: its endpoint markers remain fixed to the first and last severity-zone colors. The status badge and bottom energy waveform continue animating.
 
