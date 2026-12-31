@@ -119,9 +119,11 @@ The visual editor provides searchable Home Assistant sensor pickers for SOC, vol
 | `discharging_color` | No | Animated discharging color (default cyan-blue) |
 | `show_status` | No | Show a small status label |
 
-## Neon BMS dashboard layout (v1.7.1)
+## Neon BMS dashboard layout (v1.7.2)
 
 The card follows the supplied neon dashboard reference as a **single adaptive card**. The layout includes a battery icon and state badge in the header, a large needle gauge, four metric tiles in a 2×2 grid (voltage, current, power and remaining capacity), and an animated energy waveform.
+
+The dashboard metric tiles use responsive typography and compact spacing so voltage, current, power and capacity values fit more reliably on narrower cards without ellipsis truncation.
 
 The card automatically switches its visual state:
 - **Charging:** green status badge, green accents on current and power, a moving green light pulse along the gauge, and a green animated waveform.
