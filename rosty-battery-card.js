@@ -469,9 +469,10 @@ class RostyBatteryCardEditor extends HTMLElement {
       '</style><div class="fields">' +
       fields.map(([key, label, type]) => {
         const heading = key === 'severity_json' ? '<div class="section">Налаштування зон SOC (severity)</div>' :
+          (key === 'flow_animation_enabled' ? '<div class="section">Анімація заряджання / розряджання</div>' :
           (key === 'low_color' ? '<div class="section">Налаштування кольорів</div>' :
           (key === 'neon_glow_enabled' ? '<div class="section">Неонова підсвітка</div>' :
-          (key === 'tick_interval' ? '<div class="section">Налаштування шкали</div>' : '')));
+          (key === 'tick_interval' ? '<div class="section">Налаштування шкали</div>' : ''))));
         const rawValue = this._config[key];
         const value = rawValue === undefined || rawValue === null ? '' : rawValue;
 
