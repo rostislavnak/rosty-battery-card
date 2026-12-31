@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.7.2';
+const VERSION = '1.7.3';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -119,8 +119,6 @@ class RostyBatteryCard extends HTMLElement {
       : this._validColor(c.discharging_color, '#12b8ff');
     const flowLabel = flowState === 'charging' ? 'Заряджання' : (flowState === 'discharging' ? 'Розряджання' : 'Очікування');
     const clockSeconds = Date.now() / 1000;
-    const particlePhase = -(clockSeconds % 2.8);
-    const breathePhase = -(clockSeconds % 1.6);
     const wavePhase = -(clockSeconds % 1.8);
     const badgePhase = -(clockSeconds % (flowState === 'discharging' ? 2 : 1.8));
     const defaultSeverity = [
@@ -218,9 +216,17 @@ class RostyBatteryCard extends HTMLElement {
     const flowStatusMarkup = activeFlow || c.show_status
       ? '<div class="state-badge ' + flowState + '" style="animation-delay:' + badgePhase.toFixed(3) + 's"><span class="state-icon">' + (flowState === 'charging' ? 'ϟ' : (flowState === 'discharging' ? '↓' : '•')) + '</span>' + flowLabel + '</div>'
       : '';
-    const flowMarkup = activeFlow
-      ? '<path class="flow-particle ' + flowState + '" d="' + arcPath(0, 100, radius) + '" pathLength="100" style="stroke:' + flowColor + ';color:' + flowColor + ';animation-delay:' + particlePhase.toFixed(3) + 's,' + breathePhase.toFixed(3) + 's"/>'
-      : '';
+    const leftEndpointColor = activeFlow
+      ? flowColor
+      : this._validColor(severityBands[0] && severityBands[0].color, lowZoneColor);
+    const rightEndpointColor = activeFlow
+      ? flowColor
+      : this._validColor(severityBands[severityBands.length - 1] && severityBands[severityBands.length - 1].color, fullZoneColor);
+    const leftEndpoint = pointAt(0, radius);
+    const rightEndpoint = pointAt(100, radius);
+    const gaugeEndpointMarkup =
+      '<circle class="gauge-endpoint" cx="' + leftEndpoint.x.toFixed(2) + '" cy="' + leftEndpoint.y.toFixed(2) + '" r="6" fill="' + leftEndpointColor + '"/>' +
+      '<circle class="gauge-endpoint" cx="' + rightEndpoint.x.toFixed(2) + '" cy="' + rightEndpoint.y.toFixed(2) + '" r="6" fill="' + rightEndpointColor + '"/>';
     const waveMarkup = activeFlow
       ? '<div class="energy-wave ' + flowState + '"><svg viewBox="0 0 300 28" preserveAspectRatio="none" aria-hidden="true"><path style="animation-delay:' + wavePhase.toFixed(3) + 's" d="M4 19 C22 18 28 11 45 13 S68 22 86 16 S111 5 130 11 S155 22 174 15 S200 7 218 12 S245 22 262 15 S283 10 296 12"/></svg></div>'
       : '';
@@ -245,16 +251,12 @@ class RostyBatteryCard extends HTMLElement {
       '.track{fill:none;stroke:' + trackColor + ';stroke-width:13;stroke-linecap:round}' +
       '.zone{fill:none;stroke-width:13;stroke-linecap:butt}' +
       '.zone{stroke-width:13;stroke-linecap:butt;fill:none}' +
-      '.flow-particle{fill:none;stroke-width:17;stroke-linecap:round;stroke-dasharray:8 92;opacity:.96;filter:drop-shadow(0 0 5px currentColor) drop-shadow(0 0 12px currentColor);animation:flowTravel 2.8s linear infinite,flowBreathe 1.6s ease-in-out infinite;pointer-events:none}' +
-      '.flow-particle.discharging{animation:flowTravelReverse 2.8s linear infinite,flowBreathe 1.6s ease-in-out infinite}' +
+      '.gauge-endpoint{filter:drop-shadow(0 0 5px currentColor) drop-shadow(0 0 12px currentColor)}' +
       '.energy-wave{height:28px;margin:10px 7px 0;opacity:.95}' +
       '.energy-wave svg{width:100%;height:100%;overflow:visible}' +
       '.energy-wave path{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:12 14;animation:waveDash 1.8s linear infinite}' +
       '.energy-wave.charging path{stroke:#39ed76;filter:drop-shadow(0 0 4px #39ed76) drop-shadow(0 0 9px #39ed76)}' +
       '.energy-wave.discharging path{stroke:#12b8ff;filter:drop-shadow(0 0 4px #12b8ff) drop-shadow(0 0 9px #12b8ff)}' +
-      '@keyframes flowTravel{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}' +
-      '@keyframes flowTravelReverse{from{stroke-dashoffset:-100}to{stroke-dashoffset:0}}' +
-      '@keyframes flowBreathe{0%,100%{opacity:.5}50%{opacity:1}}' +
       '@keyframes badgePulse{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.22)}}' +
       '@keyframes waveDash{from{stroke-dashoffset:0}to{stroke-dashoffset:-40}}' +
       '.percent{fill:' + textColor + ';font-size:43px;font-weight:750;text-anchor:middle;font-variant-numeric:tabular-nums}' +
@@ -274,7 +276,7 @@ class RostyBatteryCard extends HTMLElement {
       '.metric-tile.capacity .metric-icon{color:#70caff}' +
       '@media(max-width:420px){.metric-tile{min-height:74px;padding:8px;gap:6px}.metric-icon{width:24px;height:24px}.metric-icon svg{width:23px;height:23px}.metric-value{font-size:clamp(12px,3.8vw,16px)}}' +
       '@supports (font-size:1cqw){@media(max-width:420px){.metric-value{font-size:clamp(11px,4.2cqw,16px)}}}' +
-      '@media(prefers-reduced-motion:reduce){.zone{transition:none}.flow-particle,.energy-wave path,.state-badge{animation:none!important}.flow-particle{opacity:.8}}' +
+      '@media(prefers-reduced-motion:reduce){.zone{transition:none}.energy-wave path,.state-badge{animation:none!important}}' +
       '</style>' +
       '<ha-card class="' + (activeFlow ? 'is-' + flowState : 'is-idle') + '">' +
       '<div class="head"><div class="title-wrap">' +
@@ -284,7 +286,7 @@ class RostyBatteryCard extends HTMLElement {
       '<svg class="gauge" viewBox="0 0 300 202" role="img" aria-label="Спідометр заряду батареї ' + this._format(soc, 1) + ' відсотків">' +
       '<path class="track" d="' + arcPath(0, 100, radius) + '"/>' +
       zoneMarkup +
-      flowMarkup +
+      gaugeEndpointMarkup +
       '<g class="ticks">' + tickMarkup + '</g>' +
       '<g class="scale-labels">' + scaleMarkup + '</g>' +
       '<g class="needle">' + needleMarkup + '</g>' +
