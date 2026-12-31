@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.7.4';
+const VERSION = '1.7.5';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -118,12 +118,12 @@ class RostyBatteryCard extends HTMLElement {
       ? this._validColor(c.charging_color, '#39ed76')
       : this._validColor(c.discharging_color, '#12b8ff');
     const flowLabel = flowState === 'charging' ? 'Заряджання' : (flowState === 'discharging' ? 'Розряджання' : 'Очікування');
-    const batteryIconClass = 'battery-symbol ' + flowState;
-    const batteryIconColor = flowState === 'charging' ? '#39ed76' : (flowState === 'discharging' ? '#12b8ff' : '#7cff9e');
-    const batteryIconStyle = 'color:' + batteryIconColor + ';animation-delay:' + badgePhase.toFixed(3) + 's';
     const clockSeconds = Date.now() / 1000;
     const wavePhase = -(clockSeconds % 1.8);
     const badgePhase = -(clockSeconds % (flowState === 'discharging' ? 2 : 1.8));
+    const batteryIconClass = 'battery-symbol ' + flowState;
+    const batteryIconColor = flowState === 'charging' ? '#39ed76' : (flowState === 'discharging' ? '#12b8ff' : '#7cff9e');
+    const batteryIconStyle = 'color:' + batteryIconColor + ';animation-delay:' + badgePhase.toFixed(3) + 's';
     const defaultSeverity = [
       { from: minValue, color: c.low_color || '#f05b70', label: 'Low' },
       { from: minValue + rangeValue * 0.3, color: c.normal_color || '#f5c542', label: 'Normal' },
