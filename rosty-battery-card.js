@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.5.2';
+const VERSION = '1.5.3';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -273,6 +273,10 @@ class RostyBatteryCard extends HTMLElement {
 
 class RostyBatteryCardEditor extends HTMLElement {
   setConfig(config) {
+    const incoming = { ...(config || {}) };
+    if (!incoming.soc && Array.isArray(incoming.entities) && incoming.entities.length) {
+      incoming.soc = incoming.entities[0];
+    }
     this._config = {
       style: 'needle',
       min: 0,
@@ -293,14 +297,25 @@ class RostyBatteryCardEditor extends HTMLElement {
       label_interval: 10,
       show_ticks: true,
       show_labels: true,
-      ...config,
+      ...incoming,
     };
-    this._render();
+    if (this._rendered) {
+      this._syncControls();
+    } else {
+      this._render();
+    }
   }
 
   set hass(hass) {
     this._hass = hass;
-    this._render();
+    if (!this._rendered) {
+      this._render();
+      return;
+    }
+    // Home Assistant sends a new hass object on every state change.
+    // Update picker references only; never rebuild the editor while a
+    // user is typing, choosing a color, or searching for an entity.
+    this._updatePickerHass();
   }
 
   _escape(value) {
@@ -309,23 +324,60 @@ class RostyBatteryCardEditor extends HTMLElement {
     });
   }
 
+  _dispatchConfigChanged() {
+    this.dispatchEvent(new CustomEvent('config-changed', {
+      detail: { config: { ...this._config } },
+      bubbles: true,
+      composed: true,
+    }));
+  }
+
+  _updatePickerHass() {
+    if (!this.shadowRoot) return;
+    this.shadowRoot.querySelectorAll('ha-entity-picker').forEach(picker => {
+      picker.hass = this._hass;
+    });
+  }
+
+  _syncControls() {
+    if (!this.shadowRoot) return;
+    const active = this.shadowRoot.activeElement;
+    this.shadowRoot.querySelectorAll('[data-key]').forEach(control => {
+      if (control === active) return;
+      const key = control.dataset.key;
+      if (key === 'severity_json') {
+        control.value = Array.isArray(this._config.severity)
+          ? JSON.stringify(this._config.severity, null, 2)
+          : '';
+        return;
+      }
+      const value = this._config[key];
+      if (control.type === 'checkbox') {
+        control.checked = value !== false;
+      } else {
+        control.value = value === undefined || value === null ? '' : value;
+      }
+    });
+  }
+
   _render() {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
-    if (!this._config || !this._hass) return;
+    if (!this._config || !this._hass || this._rendered) return;
+
     const fields = [
       ['name', 'Назва картки', 'text'],
-      ['soc', 'SOC — заряд, %', 'text'],
-      ['voltage', 'Напруга', 'text'],
-      ['current', 'Струм', 'text'],
-      ['power', 'Потужність (необов’язково)', 'text'],
-      ['capacity', 'Залишкова ємність (необов’язково)', 'text'],
+      ['soc', 'SOC — заряд, %', 'entity'],
+      ['voltage', 'Напруга', 'entity'],
+      ['current', 'Струм', 'entity'],
+      ['power', 'Потужність (необов’язково)', 'entity'],
+      ['capacity', 'Залишкова ємність (необов’язково)', 'entity'],
       ['style', 'Стиль шкали (needle)', 'text'],
       ['min', 'Мінімум шкали', 'number'],
       ['max', 'Максимум шкали', 'number'],
       ['severity_json', 'Зони кольорів (JSON)', 'textarea'],
-      ['low_color', 'Колір червоної зони (0–30%)', 'color'],
-      ['normal_color', 'Колір жовтої зони (30–70%)', 'color'],
-      ['full_color', 'Колір зеленої зони (70–100%)', 'color'],
+      ['low_color', 'Колір червоної зони', 'color'],
+      ['normal_color', 'Колір жовтої зони', 'color'],
+      ['full_color', 'Колір зеленої зони', 'color'],
       ['background_color', 'Колір фону картки', 'color'],
       ['panel_color', 'Колір блоків показників', 'color'],
       ['track_color', 'Колір незаповненої дуги', 'color'],
@@ -340,6 +392,7 @@ class RostyBatteryCardEditor extends HTMLElement {
       ['show_ticks', 'Показувати поділки', 'checkbox'],
       ['show_labels', 'Показувати цифри', 'checkbox'],
     ];
+
     this.shadowRoot.innerHTML =
       '<style>' +
       '.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}' +
@@ -349,28 +402,69 @@ class RostyBatteryCardEditor extends HTMLElement {
       'input{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)}' +
       'input[type=color]{height:42px;padding:4px;cursor:pointer}' +
       'input[type=checkbox]{width:18px;height:18px;padding:0;align-self:flex-start;accent-color:#f5c542;cursor:pointer}' +
+      'ha-entity-picker{display:block;width:100%;--ha-generic-picker-width:min(420px, 80vw)}' +
       '.section{grid-column:1/-1;margin-top:5px;padding-top:9px;border-top:1px solid var(--divider-color);font-weight:600;color:var(--primary-text-color)}' +
       'small{grid-column:1/-1;color:var(--secondary-text-color);line-height:1.4}' +
       '@media(max-width:560px){.fields{grid-template-columns:1fr}}' +
       '</style><div class="fields">' +
-      fields.map(([key, label, type], index) => {
+      fields.map(([key, label, type]) => {
         const heading = key === 'severity_json' ? '<div class="section">Налаштування зон SOC (severity)</div>' :
-          (key === 'low_color' ? '<div class="section">Налаштування кольорів за замовчуванням</div>' :
+          (key === 'low_color' ? '<div class="section">Налаштування кольорів</div>' :
           (key === 'neon_glow_enabled' ? '<div class="section">Неонова підсвітка</div>' :
           (key === 'tick_interval' ? '<div class="section">Налаштування шкали</div>' : '')));
         const rawValue = this._config[key];
         const value = rawValue === undefined || rawValue === null ? '' : rawValue;
-        if (type === 'textarea') {
-          const severityText = Array.isArray(this._config.severity) ? JSON.stringify(this._config.severity, null, 2) : '';
-          return heading + '<label class="wide">' + label + '<textarea data-key="severity_json" placeholder="[{&quot;from&quot;:0,&quot;color&quot;:&quot;red&quot;,&quot;label&quot;:&quot;Low&quot;},{&quot;from&quot;:20,&quot;color&quot;:&quot;amber&quot;},{&quot;from&quot;:50,&quot;color&quot;:&quot;green&quot;}]">' + this._escape(severityText) + '</textarea></label>';
+
+        if (type === 'entity') {
+          return heading + '<div class="entity-field" data-entity-key="' + key + '"></div>';
         }
+        if (type === 'textarea') {
+          const severityText = Array.isArray(this._config.severity)
+            ? JSON.stringify(this._config.severity, null, 2)
+            : '';
+          return heading +
+            '<label class="wide">' + label +
+            '<textarea data-key="severity_json" placeholder="[{&quot;from&quot;:0,&quot;color&quot;:&quot;red&quot;,&quot;label&quot;:&quot;Low&quot;},{&quot;from&quot;:20,&quot;color&quot;:&quot;amber&quot;},{&quot;from&quot;:50,&quot;color&quot;:&quot;green&quot;}]">' +
+            this._escape(severityText) + '</textarea></label>';
+        }
+
         const inputAttrs = type === 'checkbox'
           ? (value !== false ? ' checked' : '')
           : ' value="' + this._escape(type === 'color' && !value ? '#ffffff' : value) + '"' +
-            (type === 'number' ? ' min="' + (key === 'neon_glow' ? '0' : (key === 'label_interval' ? '5' : '') ) + '" max="' + (key === 'neon_glow' ? '20' : '50') + '" step="1"' : '');
-        return heading + '<label>' + label + '<input data-key="' + key + '" type="' + type + '"' + inputAttrs + '></label>';
+            (type === 'number'
+              ? ' min="' + (key === 'neon_glow' ? '0' : (key === 'label_interval' ? '5' : '')) +
+                '" max="' + (key === 'neon_glow' ? '20' : '50') + '" step="1"'
+              : '');
+        return heading + '<label>' + label +
+          '<input data-key="' + key + '" type="' + type + '"' + inputAttrs + '></label>';
       }).join('') +
-      '<small>Задай min/max і список зон у JSON: кожен елемент має from, color та необов’язковий label. Зони автоматично простягаються до наступного from, а остання — до max. Якщо severity не задано, працюють стандартні кольорові налаштування. Неон можна вмикати/вимикати окремо.</small></div>';
+      '<small>Сенсори вибираються через пошук у списку Home Assistant. Редактор не закриватиме список і не перериватиме вибір через оновлення станів. Неонову підсвітку можна вмикати та вимикати окремо.</small>' +
+      '</div>';
+
+    // Replace each entity placeholder with Home Assistant's searchable entity picker.
+    this.shadowRoot.querySelectorAll('[data-entity-key]').forEach(container => {
+      const key = container.dataset.entityKey;
+      const label = fields.find(field => field[0] === key)[1];
+      const picker = document.createElement('ha-entity-picker');
+      picker.setAttribute('label', label);
+      picker.setAttribute('include-domains', '["sensor"]');
+      picker.setAttribute('allow-custom-entity', '');
+      picker.setAttribute('show-entity-id', '');
+      picker.setAttribute('placeholder', 'Пошук сенсора...');
+      picker.hass = this._hass;
+      picker.value = this._config[key] || '';
+      picker.dataset.key = key;
+      picker.addEventListener('value-changed', event => {
+        const value = event.detail && event.detail.value ? event.detail.value : '';
+        this._config[key] = value;
+        if (key === 'soc' && Array.isArray(this._config.entities)) {
+          this._config.entities = [value, ...this._config.entities.slice(1)];
+        }
+        this._dispatchConfigChanged();
+      });
+      container.replaceChildren(picker);
+    });
+
     this.shadowRoot.querySelectorAll('input, textarea').forEach(input => {
       input.addEventListener('change', event => {
         const key = event.target.dataset.key;
@@ -398,19 +492,15 @@ class RostyBatteryCardEditor extends HTMLElement {
         } else if (type === 'checkbox') {
           this._config[key] = event.target.checked;
         } else if (type === 'number') {
-          const min = key === 'neon_glow' ? 0 : (key === 'label_interval' ? 5 : -1000000);
-          const max = key === 'neon_glow' ? 20 : (key === 'label_interval' || key === 'tick_interval' ? 50 : 1000000);
-          this._config[key] = Math.max(min, Math.min(max, Number(event.target.value)));
+          this._config[key] = Number(event.target.value);
         } else {
           this._config[key] = event.target.value;
         }
-        this.dispatchEvent(new CustomEvent('config-changed', {
-          detail: { config: this._config },
-          bubbles: true,
-          composed: true,
-        }));
+        this._dispatchConfigChanged();
       });
     });
+
+    this._rendered = true;
   }
 }
 if (!customElements.get('rosty-battery-card')) {
