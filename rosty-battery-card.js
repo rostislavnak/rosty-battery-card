@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.7.5';
+const VERSION = '1.7.6';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -261,7 +261,7 @@ class RostyBatteryCard extends HTMLElement {
       '.energy-wave.charging path{stroke:#39ed76;filter:drop-shadow(0 0 4px #39ed76) drop-shadow(0 0 9px #39ed76)}' +
       '.energy-wave.discharging path{stroke:#12b8ff;filter:drop-shadow(0 0 4px #12b8ff) drop-shadow(0 0 9px #12b8ff)}' +
       '@keyframes badgePulse{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.22)}}' +
-      '@keyframes waveDash{from{stroke-dashoffset:0}to{stroke-dashoffset:-40}}' +
+      '@keyframes waveDash{from{stroke-dashoffset:0}to{stroke-dashoffset:-26}}' +
       '.percent{fill:' + textColor + ';font-size:43px;font-weight:750;text-anchor:middle;font-variant-numeric:tabular-nums}' +
       '.caption{fill:' + mutedColor + ';font-size:9px;letter-spacing:2.2px;text-anchor:middle}' +
       '.metrics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:9px;container-type:inline-size}' +
