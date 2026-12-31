@@ -214,7 +214,7 @@ class RostyBatteryCard extends HTMLElement {
       ? '<div class="state-badge ' + flowState + '"><span class="state-icon">' + (flowState === 'charging' ? 'ϟ' : (flowState === 'discharging' ? '↓' : '•')) + '</span>' + flowLabel + '</div>'
       : '';
     const flowMarkup = activeFlow
-      ? '<path class="flow-particle ' + flowState + '" d="' + arcPath(0, 100, radius) + '" pathLength="100" style="stroke:' + flowColor + '"/>'
+      ? '<path class="flow-particle ' + flowState + '" d="' + arcPath(0, 100, radius) + '" pathLength="100" style="stroke:' + flowColor + ';color:' + flowColor + '"/>'
       : '';
     const waveMarkup = activeFlow
       ? '<div class="energy-wave ' + flowState + '"><svg viewBox="0 0 300 28" preserveAspectRatio="none" aria-hidden="true"><path d="M4 19 C22 18 28 11 45 13 S68 22 86 16 S111 5 130 11 S155 22 174 15 S200 7 218 12 S245 22 262 15 S283 10 296 12"/></svg></div>'
