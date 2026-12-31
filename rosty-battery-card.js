@@ -1,5 +1,5 @@
 /* Rosty Battery Card — Home Assistant dashboard card */
-const VERSION = '1.7.0';
+const VERSION = '1.7.1';
 
 class RostyBatteryCard extends HTMLElement {
   constructor() {
@@ -118,6 +118,11 @@ class RostyBatteryCard extends HTMLElement {
       ? this._validColor(c.charging_color, '#39ed76')
       : this._validColor(c.discharging_color, '#12b8ff');
     const flowLabel = flowState === 'charging' ? 'Заряджання' : (flowState === 'discharging' ? 'Розряджання' : 'Очікування');
+    const clockSeconds = Date.now() / 1000;
+    const particlePhase = -(clockSeconds % 2.8);
+    const breathePhase = -(clockSeconds % 1.6);
+    const wavePhase = -(clockSeconds % 1.8);
+    const badgePhase = -(clockSeconds % (flowState === 'discharging' ? 2 : 1.8));
     const defaultSeverity = [
       { from: minValue, color: c.low_color || '#f05b70', label: 'Low' },
       { from: minValue + rangeValue * 0.3, color: c.normal_color || '#f5c542', label: 'Normal' },
@@ -211,13 +216,13 @@ class RostyBatteryCard extends HTMLElement {
       : this._format(value, digits) + ' ' + this._escape(unit);
     const activeFlow = flowState !== 'idle';
     const flowStatusMarkup = activeFlow || c.show_status
-      ? '<div class="state-badge ' + flowState + '"><span class="state-icon">' + (flowState === 'charging' ? 'ϟ' : (flowState === 'discharging' ? '↓' : '•')) + '</span>' + flowLabel + '</div>'
+      ? '<div class="state-badge ' + flowState + '" style="animation-delay:' + badgePhase.toFixed(3) + 's"><span class="state-icon">' + (flowState === 'charging' ? 'ϟ' : (flowState === 'discharging' ? '↓' : '•')) + '</span>' + flowLabel + '</div>'
       : '';
     const flowMarkup = activeFlow
-      ? '<path class="flow-particle ' + flowState + '" d="' + arcPath(0, 100, radius) + '" pathLength="100" style="stroke:' + flowColor + ';color:' + flowColor + '"/>'
+      ? '<path class="flow-particle ' + flowState + '" d="' + arcPath(0, 100, radius) + '" pathLength="100" style="stroke:' + flowColor + ';color:' + flowColor + ';animation-delay:' + particlePhase.toFixed(3) + 's,' + breathePhase.toFixed(3) + 's"/>'
       : '';
     const waveMarkup = activeFlow
-      ? '<div class="energy-wave ' + flowState + '"><svg viewBox="0 0 300 28" preserveAspectRatio="none" aria-hidden="true"><path d="M4 19 C22 18 28 11 45 13 S68 22 86 16 S111 5 130 11 S155 22 174 15 S200 7 218 12 S245 22 262 15 S283 10 296 12"/></svg></div>'
+      ? '<div class="energy-wave ' + flowState + '"><svg viewBox="0 0 300 28" preserveAspectRatio="none" aria-hidden="true"><path style="animation-delay:' + wavePhase.toFixed(3) + 's" d="M4 19 C22 18 28 11 45 13 S68 22 86 16 S111 5 130 11 S155 22 174 15 S200 7 218 12 S245 22 262 15 S283 10 296 12"/></svg></div>'
       : '';
 
     this.shadowRoot.innerHTML =
@@ -231,8 +236,10 @@ class RostyBatteryCard extends HTMLElement {
       '.status{flex:none;border:1px solid ' + color + '66;border-radius:30px;padding:4px 8px;color:' + color + ';font-size:10px;letter-spacing:.06em}' +
       '.state-badge{display:flex;align-items:center;gap:8px;flex:none;border-radius:30px;padding:8px 15px;font-size:clamp(12px,2.2vw,16px);font-weight:750;letter-spacing:.01em;white-space:nowrap}' +
       '.state-badge .state-icon{font-size:21px;line-height:1}' +
-      '.state-badge.charging{color:#8dffb6;background:#06351d;border:1px solid #168c49;box-shadow:0 0 12px #16d76566;animation:badgePulse 1.8s ease-in-out infinite}' +
-      '.state-badge.discharging{color:#8be3ff;background:#062b3d;border:1px solid #087db2;box-shadow:0 0 12px #12b8ff66;animation:badgePulse 2s ease-in-out infinite}' +
+      '.state-badge.charging{color:#8dffb6;background:#06351d;border:1px solid #168c49;box-shadow:0 0 12px #16d76566,0 0 24px #16d76522;animation:badgePulse 1.8s ease-in-out infinite}' +
+      '.is-charging{border-color:#146b3a;box-shadow:0 0 0 1px #0b1e2b,0 0 22px #20e86b1c,0 12px 34px #0008}' +
+      '.state-badge.discharging{color:#8be3ff;background:#062b3d;border:1px solid #087db2;box-shadow:0 0 12px #12b8ff66,0 0 24px #12b8ff22;animation:badgePulse 2s ease-in-out infinite}' +
+      '.is-discharging{border-color:#075783;box-shadow:0 0 0 1px #0b1e2b,0 0 22px #12b8ff1c,0 12px 34px #0008}' +
       '.state-badge.idle{color:' + mutedColor + ';background:' + panelColor + ';border:1px solid ' + trackColor + '}' +
       '.gauge{display:block;width:100%;max-width:430px;margin:5px auto -1px;overflow:visible}' +
       '.track{fill:none;stroke:' + trackColor + ';stroke-width:13;stroke-linecap:round}' +
@@ -264,7 +271,7 @@ class RostyBatteryCard extends HTMLElement {
       '.metric-tile.current.charging .metric-icon,.metric-tile.power.charging .metric-icon{color:#69f18b;filter:drop-shadow(0 0 6px #39ed76aa)}' +
       '.metric-tile.current.discharging .metric-icon,.metric-tile.power.discharging .metric-icon{color:#55d7ff;filter:drop-shadow(0 0 6px #12b8ffaa)}' +
       '.metric-tile.capacity .metric-icon{color:#70caff}' +
-      '@media(max-width:420px){.metric-tile{min-height:76px;padding:9px;gap:7px}.metric-icon{width:27px;height:27px}.metric-icon svg{width:25px;height:25px}.metric-value{font-size:clamp(15px,4.4vw,20px)}}'
+      '@media(max-width:420px){.metric-tile{min-height:76px;padding:9px;gap:7px}.metric-icon{width:27px;height:27px}.metric-icon svg{width:25px;height:25px}.metric-value{font-size:clamp(15px,4.4vw,20px)}}' +
       '@media(prefers-reduced-motion:reduce){.zone{transition:none}.flow-particle,.energy-wave path,.state-badge{animation:none!important}.flow-particle{opacity:.8}}' +
       '</style>' +
       '<ha-card class="' + (activeFlow ? 'is-' + flowState : 'is-idle') + '">' +
