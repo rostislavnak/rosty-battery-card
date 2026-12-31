@@ -73,9 +73,14 @@ tick_interval: 5
 label_interval: 10
 show_ticks: true
 show_labels: true
+flow_animation_enabled: true
+charging_direction: positive
+current_threshold: 0.5
+charging_color: "#39ed76"
+discharging_color: "#12b8ff"
 ```
 
-The visual editor provides searchable Home Assistant sensor pickers for SOC, voltage, current, power and capacity. The editor keeps its controls in place during Home Assistant state updates, so typing, choosing colors and searching for entities are not interrupted. It also provides color pickers, minimum/maximum scale fields, a severity JSON editor, a neon glow on/off switch, and scale controls. For the severity editor, paste a JSON array (not YAML); the same bands can also be written as a YAML `severity:` list in the card configuration. When `severity` is not provided, the legacy low/normal/full colors are used as three default bands (0–30%, 30–70%, 70–100%). Neon glow is enabled by default; set `neon_glow_enabled: false` to disable it, or adjust `neon_glow` from 0 to 20 px. Tick and number-label spacing can be configured independently.
+The visual editor provides searchable Home Assistant sensor pickers for SOC, voltage, current, power and capacity. The editor keeps its controls in place during Home Assistant state updates, so typing, choosing colors and searching for entities are not interrupted. It also provides color pickers, minimum/maximum scale fields, a severity JSON editor, a neon glow on/off switch, and scale controls. For the severity editor, paste a JSON array (not YAML); the same bands can also be written as a YAML `severity:` list in the card configuration. When `severity` is not provided, the legacy low/normal/full colors are used as three default bands (0–30%, 30–70%, 70–100%). Neon glow is enabled by default; set `neon_glow_enabled: false` to disable it, or adjust `neon_glow` from 0 to 20 px. Tick and number-label spacing can be configured independently. When a current sensor is configured, the card automatically detects charging or discharging: by default positive current means charging and negative current means discharging. During charging, a green light pulse travels along the gauge, the status badge breathes, and a green energy trace animates below the metrics. During discharging, the same effect uses cyan-blue and travels in the reverse direction. Set `charging_direction: negative` if your BMS reports charging current as a negative value. `current_threshold` (default 0.5 A) prevents animation flicker near zero; `flow_animation_enabled: false` disables the effect.
 
 ## Options
 
@@ -107,6 +112,11 @@ The visual editor provides searchable Home Assistant sensor pickers for SOC, vol
 | `label_interval` | No | Number-label spacing in percentage points (default 10, range 5–50) |
 | `show_ticks` | No | Show or hide gauge tick marks (default true) |
 | `show_labels` | No | Show or hide gauge numbers (default true) |
+| `flow_animation_enabled` | No | Enable or disable automatic charging/discharging animation (default true) |
+| `charging_direction` | No | `positive` or `negative`, depending on the sign used by the BMS for charging current |
+| `current_threshold` | No | Current threshold in amperes before animation changes state (default 0.5 A) |
+| `charging_color` | No | Animated charging color (default green) |
+| `discharging_color` | No | Animated discharging color (default cyan-blue) |
 | `show_status` | No | Show a small status label |
 
 The card is frontend-only. It reads Home Assistant entities and does not communicate with the BMS directly.
